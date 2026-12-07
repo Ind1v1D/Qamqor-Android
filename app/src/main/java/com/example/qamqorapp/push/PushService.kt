@@ -3,7 +3,7 @@ package com.example.qamqorapp.push
 import android.util.Log
 import com.example.qamqorapp.BuildConfig
 import com.example.qamqorapp.R
-import com.example.qamqorapp.data.PushTokenRepository
+import com.example.qamqorapp.domain.repository.PushTokenRepository
 import com.example.qamqorapp.util.showNotification
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -30,7 +30,7 @@ class PushService : FirebaseMessagingService() {
             ?: getString(R.string.app_name)
         val body = message.notification?.body
             ?: message.data["body"]
-            .orEmpty()
+                .orEmpty()
         showNotification(this, title, body)
     }
 

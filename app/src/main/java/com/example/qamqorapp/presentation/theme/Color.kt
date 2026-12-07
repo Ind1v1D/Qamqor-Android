@@ -1,0 +1,100 @@
+package com.example.qamqorapp.presentation.theme
+
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+
+val PineLight = Color(0xFFAE4E2A)
+val Pine2Light = Color(0xFF8B3D22)
+val AmberLight = Color(0xFFD99A3B)
+val BgLight = Color(0xFFF7EFDF)
+val PanelLight = Color(0xFFFFFCF5)
+val InkLight = Color(0xFF2C2117)
+val InkSoftLight = Color(0xFF6B5B4B)
+val LineLight = Color(0xFFE7D7BC)
+val AmberSoftLight = Color(0xFFF4E1BA)
+val BlueLight = Color(0xFFB0692F)
+val BlueSoftLight = Color(0xFFF1E3CE)
+val DangerSoftLight = Color(0xFFEED2BF)
+
+val TextPrimaryLight = InkLight
+
+val LostInkLight = Color(0xFF8A3B2A)
+val FoundInkLight = Color(0xFF8B4F1F)
+val AdoptInkLight = Color(0xFF7A4E10)
+
+val PineDark = Color(0xFFAE4E2A)
+val Pine2Dark = Color(0xFF7A351D)
+val AmberDark = Color(0xFFD99A3B)
+val BgDark = Color(0xFF1C140D)
+val PanelDark = Color(0xFF251B12)
+val InkDark = Color(0xFFF3E9DA)
+val InkSoftDark = Color(0xFFC5AE92)
+val LineDark = Color(0xFF3E2E1E)
+val AmberSoftDark = Color(0xFF3E2C15)
+val BlueSoftDark = Color(0xFF33261A)
+val DangerSoftDark = Color(0xFF3E2818)
+
+val TextPrimaryDark = InkDark
+
+val LostInkDark = Color(0xFFE9A98C)
+val FoundInkDark = Color(0xFFD4996C)
+val AdoptInkDark = Color(0xFFE3B669)
+
+data class QamqorColors(
+    val isDark: Boolean,
+    val pine: Color,
+    val pine2: Color,
+    val amber: Color,
+    val bg: Color,
+    val panel: Color,
+    val ink: Color,
+    val inkSoft: Color,
+    val line: Color,
+    val amberSoft: Color,
+    val blue: Color,
+    val blueSoft: Color,
+    val dangerSoft: Color,
+    val lostInk: Color,
+    val foundInk: Color,
+    val adoptInk: Color,
+)
+
+val LightQamqorColors = QamqorColors(
+    isDark = false,
+    pine = PineLight,
+    pine2 = Pine2Light,
+    amber = AmberLight,
+    bg = BgLight,
+    panel = PanelLight,
+    ink = InkLight,
+    inkSoft = InkSoftLight,
+    line = LineLight,
+    amberSoft = AmberSoftLight,
+    blue = BlueLight,
+    blueSoft = BlueSoftLight,
+    dangerSoft = DangerSoftLight,
+    lostInk = LostInkLight,
+    foundInk = FoundInkLight,
+    adoptInk = AdoptInkLight,
+)
+
+val DarkQamqorColors = QamqorColors(
+    isDark = true,
+    pine = PineDark,
+    pine2 = Pine2Dark,
+    amber = AmberDark,
+    bg = BgDark,
+    panel = PanelDark,
+    ink = InkDark,
+    inkSoft = InkSoftDark,
+    line = LineDark,
+    amberSoft = AmberSoftDark,
+    blue = Color(0xFFC8814A),
+    blueSoft = BlueSoftDark,
+    dangerSoft = DangerSoftDark,
+    lostInk = LostInkDark,
+    foundInk = FoundInkDark,
+    adoptInk = AdoptInkDark,
+)
+
+val LocalQamqorColors = staticCompositionLocalOf { LightQamqorColors }

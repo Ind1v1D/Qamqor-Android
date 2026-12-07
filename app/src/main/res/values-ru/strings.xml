@@ -2,12 +2,11 @@
     <string name="app_name">Qamqor</string>
 
     <!-- App-wide -->
-    <string name="back">Назад</string>
     <string name="cancel">Отмена</string>
     <string name="save">Сохранить</string>
     <string name="delete">Удалить</string>
-    <string name="close">Закрыть</string>
     <string name="error_required">Заполните поле</string>
+    <string name="error_email">Введите корректный email</string>
     <string name="error_phone">Введите корректный номер телефона</string>
     <string name="error_title">Что-то пошло не так</string>
     <string name="error_generic">Не удалось загрузить данные. Попробуйте ещё раз.</string>
@@ -22,6 +21,10 @@
     <!-- Pet facts loaded from the API -->
     <string name="facts_title">Факты о питомцах</string>
     <string name="facts_subtitle">Кошки и собаки</string>
+    <string name="facts_cached_banner">Офлайн-режим · показаны сохранённые факты</string>
+    <string name="facts_empty_title">Пока нет фактов</string>
+    <string name="facts_empty_body">Нажмите «Повторить», чтобы загрузить факты о питомцах.</string>
+    <string name="facts_offline_error">Нет подключения к интернету. Проверьте сеть и попробуйте снова.</string>
 
     <!-- First-run login -->
     <string name="setup_title">Добро пожаловать в Qamqor</string>
@@ -36,7 +39,6 @@
     <string name="login_username_hint">you@example.com</string>
     <string name="login_password">Пароль</string>
     <string name="login_password_hint">Ваш пароль</string>
-    <string name="login_error">Не удалось войти. Проверьте почту, пароль (не менее 6 символов) и интернет.</string>
 
     <!-- Feed -->
     <string name="feed_city">Алматы</string>
@@ -48,10 +50,13 @@
     <string name="seg_adopt">Пристройство</string>
     <string name="chip_dogs">Собаки</string>
     <string name="chip_cats">Кошки</string>
+    <string name="chip_other">Другие</string>
     <string name="feed_empty_title">Пока пусто</string>
     <string name="feed_empty_body">Под эти фильтры ничего не подходит. Попробуйте убрать фильтр или нажмите +, чтобы добавить первое объявление.</string>
     <string name="feed_retry">Сбросить фильтры</string>
     <string name="feed_search_hint">Поиск по имени или породе</string>
+    <string name="cd_create_post">Создать объявление</string>
+    <string name="cd_clear_search">Очистить поиск</string>
 
     <!-- Post card / status -->
     <string name="status_lost">Потерян</string>
@@ -74,12 +79,16 @@
     <string name="detail_unfavorite">Сохранено</string>
     <string name="detail_call">Позвонить</string>
     <string name="detail_not_found">Это объявление больше недоступно</string>
+    <string name="detail_not_found_body">Возможно, автор удалил или закрыл его.</string>
 
-    <!-- Create -->
+    <!-- Create / Edit -->
     <string name="create_title">Новый пост</string>
+    <string name="edit_title">Редактировать пост</string>
+    <string name="edit_post">Редактировать пост</string>
     <string name="create_emoji_hint">Выберите эмодзи</string>
     <string name="create_name">Кличка / краткое описание</string>
     <string name="create_name_hint">Рекс, метис овчарки</string>
+    <string name="create_breed_hint">Метис овчарки</string>
     <string name="create_district">Район</string>
     <string name="create_district_hint">Алмалинский р-н</string>
     <string name="create_phone">Телефон для связи</string>
@@ -88,10 +97,18 @@
     <string name="create_description_hint">Испугался салюта, убежал со двора…</string>
     <string name="create_submit">Опубликовать</string>
     <string name="create_saved">Объявление опубликовано</string>
+    <string name="edit_saved">Объявление обновлено</string>
+
+    <!-- Snackbar feedback -->
+    <string name="snackbar_favorite_added">Добавлено в избранное</string>
+    <string name="snackbar_favorite_removed">Убрано из избранного</string>
+    <string name="snackbar_profile_saved">Профиль обновлён</string>
+    <string name="snackbar_post_deleted">Объявление удалено</string>
+    <string name="snackbar_post_solved">Отмечено как решённое</string>
+    <string name="snackbar_post_reopened">Объявление снова активно</string>
 
     <!-- Favorites -->
     <string name="favorites_title">Избранное</string>
-    <string name="favorites_count">%1$d сохранённых объявлений</string>
     <string name="favorites_empty_title">Здесь пока пусто</string>
     <string name="favorites_empty_body">Нажмите ☆ на карточке в ленте — объявление появится здесь.</string>
 
@@ -104,19 +121,19 @@
     <string name="profile_my_posts">Мои посты</string>
     <string name="profile_no_posts">Вы ещё ничего не публиковали.</string>
     <string name="profile_mark_solved">Отметить решённым</string>
-    <string name="profile_unmark_solved">Вернуть в работу</string>
+    <string name="profile_mark_active">Снова активно</string>
     <string name="profile_delete">Удалить пост</string>
     <string name="profile_delete_confirm">Удалить это объявление? Отменить действие нельзя.</string>
     <string name="profile_signout">Выйти</string>
-    <string name="profile_signout_confirm">Ваши посты останутся на устройстве, но профиль будет очищен — его придётся заполнить заново.</string>
+    <string name="profile_signout_confirm">Локальные данные останутся на устройстве, но вы вернётесь на экран входа.</string>
     <string name="profile_signout_title">Выйти?</string>
+    <string name="my_posts_loading">Загружаем ваши объявления…</string>
 
     <!-- Relative time -->
     <string name="time_just_now">только что</string>
     <string name="time_today">сегодня</string>
     <string name="time_yesterday">вчера</string>
     <string name="time_minutes">%1$d мин назад</string>
-    <string name="time_hours">%1$d ч назад</string>
 
     <!-- Districts -->
     <string name="district_almalinsky">Алмалинский р-н</string>
@@ -134,6 +151,12 @@
         <item quantity="few">%d активных объявления</item>
         <item quantity="many">%d активных объявлений</item>
         <item quantity="other">%d активного объявления</item>
+    </plurals>
+    <plurals name="favorites_count">
+        <item quantity="one">%d сохранённое объявление</item>
+        <item quantity="few">%d сохранённых объявления</item>
+        <item quantity="many">%d сохранённых объявлений</item>
+        <item quantity="other">%d сохранённого объявления</item>
     </plurals>
     <plurals name="days_count">
         <item quantity="one">%d день назад</item>
@@ -154,7 +177,7 @@
         <item quantity="other">%d месяца назад</item>
     </plurals>
 
-    <!-- Демо-контент, засеваемый при первом запуске (data/Seed.kt). -->
+    <!-- Demo content -->
     <string name="seed_author_dauren">Даурен С.</string>
     <string name="seed_author_madina">Мадина Ж.</string>
     <string name="seed_author_me">Айгерим К.</string>
@@ -227,6 +250,8 @@
     <string name="photo_open_settings">Открыть настройки</string>
     <string name="photo_no_camera">На устройстве не найдено приложение камеры</string>
     <string name="photo_cancel">Отмена</string>
+
+    <!-- Auth / Cloud errors -->
     <string name="auth_error_weak_password">Используйте не меньше 6 символов.</string>
     <string name="auth_error_invalid_credentials">Неверный email или пароль.</string>
     <string name="auth_error_email_in_use">Для этого email уже есть аккаунт.</string>
@@ -236,8 +261,8 @@
     <string name="cloud_error_offline">Нет соединения. Попробуйте ещё раз.</string>
     <string name="cloud_error_signed_out">Вы вышли из аккаунта. Войдите снова.</string>
     <string name="cloud_error_generic">Не удалось синхронизировать объявления. Попробуйте ещё раз.</string>
-    <string name="my_posts_loading">Загружаем ваши объявления…</string>
-    <string name="profile_mark_active">Снова активно</string>
+
+    <!-- Push notifications -->
     <string name="notification_channel_name">Оповещения о питомцах</string>
     <string name="notification_channel_description">Новости о потерянных и найденных питомцах</string>
 </resources>

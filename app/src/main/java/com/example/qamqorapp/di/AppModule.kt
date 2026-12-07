@@ -1,35 +1,39 @@
 package com.example.qamqorapp.di
 
-import com.example.qamqorapp.analytics.AnalyticsTracker
-import com.example.qamqorapp.analytics.FirebaseAnalyticsTracker
-import com.example.qamqorapp.data.AuthClient
-import com.example.qamqorapp.data.CloudPostsRepository
-import com.example.qamqorapp.data.FirebaseAuthClient
-import com.example.qamqorapp.data.FirestorePostsRepository
-import com.example.qamqorapp.data.FirestorePushTokenRepository
-import com.example.qamqorapp.data.PostRepository
-import com.example.qamqorapp.data.PushTokenRepository
-import com.example.qamqorapp.data.QamqorDatabase
-import com.example.qamqorapp.data.RoomPostRepository
-import com.example.qamqorapp.data.SettingsRepository
+import androidx.room.Room
 import com.example.qamqorapp.data.local.AndroidPhotoDecoder
 import com.example.qamqorapp.data.local.PhotoDecoder
 import com.example.qamqorapp.data.local.ProfilePhotoStore
+import com.example.qamqorapp.data.local.QamqorDatabase
+import com.example.qamqorapp.data.repository.DataStoreSettingsRepository
+import com.example.qamqorapp.data.repository.FirebaseAnalyticsTracker
+import com.example.qamqorapp.data.repository.FirebaseAuthRepository
+import com.example.qamqorapp.data.repository.FirestorePostsRepository
+import com.example.qamqorapp.data.repository.FirestorePushTokenRepository
 import com.example.qamqorapp.data.repository.PetFactsRepositoryImpl
-import com.example.qamqorapp.domain.GetFeedUseCase
-import com.example.qamqorapp.domain.ToggleFavoriteUseCase
+import com.example.qamqorapp.data.repository.RoomPostRepository
+import com.example.qamqorapp.domain.repository.AnalyticsTracker
+import com.example.qamqorapp.domain.repository.AuthRepository
+import com.example.qamqorapp.domain.repository.CloudPostsRepository
 import com.example.qamqorapp.domain.repository.PetFactsRepository
-import com.example.qamqorapp.ui.create.CreateViewModel
-import com.example.qamqorapp.ui.detail.CloudDetailViewModel
-import com.example.qamqorapp.ui.detail.DetailViewModel
-import com.example.qamqorapp.ui.facts.PetFactsViewModel
-import com.example.qamqorapp.ui.favorites.FavoritesViewModel
-import com.example.qamqorapp.ui.feed.FeedViewModel
-import com.example.qamqorapp.ui.navigation.AppShellViewModel
-import com.example.qamqorapp.ui.profile.MyPostsViewModel
-import com.example.qamqorapp.ui.profile.ProfileViewModel
-import com.example.qamqorapp.ui.setup.SetupViewModel
-import androidx.room.Room
+import com.example.qamqorapp.domain.repository.PostRepository
+import com.example.qamqorapp.domain.repository.PushTokenRepository
+import com.example.qamqorapp.domain.repository.SettingsRepository
+import com.example.qamqorapp.domain.usecase.DeletePostUseCase
+import com.example.qamqorapp.domain.usecase.GetFeedUseCase
+import com.example.qamqorapp.domain.usecase.GetPetFactsUseCase
+import com.example.qamqorapp.domain.usecase.SavePostUseCase
+import com.example.qamqorapp.domain.usecase.ToggleFavoriteUseCase
+import com.example.qamqorapp.domain.usecase.ToggleResolvedUseCase
+import com.example.qamqorapp.presentation.create.CreateViewModel
+import com.example.qamqorapp.presentation.detail.CloudDetailViewModel
+import com.example.qamqorapp.presentation.detail.DetailViewModel
+import com.example.qamqorapp.presentation.facts.PetFactsViewModel
+import com.example.qamqorapp.presentation.favorites.FavoritesViewModel
+import com.example.qamqorapp.presentation.feed.FeedViewModel
+import com.example.qamqorapp.presentation.navigation.AppShellViewModel
+import com.example.qamqorapp.presentation.profile.ProfileViewModel
+import com.example.qamqorapp.presentation.setup.SetupViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -39,12 +43,14 @@ val appModule = module {
 
     single {
         Room.databaseBuilder(androidContext(), QamqorDatabase::class.java, "qamqor.db")
-            .addMigrations(QamqorDatabase.MIGRATION_1_2)
+            .addMigrations(QamqorDatabase.MIGRATION_1_2, QamqorDatabase.MIGRATION_2_3)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
-    single<PostRepository> { RoomPostRepository(get()) }
-    single { SettingsRepository(androidContext()) }
+    single { get<QamqorDatabase>().petFactDao() }
+
+    single<PostRepository> { RoomPostRepository(get(), androidContext()) }
+    single<SettingsRepository> { DataStoreSettingsRepository(androidContext()) }
     single {
         ProfilePhotoStore(
             dir = File(androidContext().filesDir, "profile"),
@@ -52,23 +58,26 @@ val appModule = module {
         )
     }
     single<PhotoDecoder> { AndroidPhotoDecoder() }
-    single<AuthClient> { FirebaseAuthClient(get(), get(), get()) }
+    single<AuthRepository> { FirebaseAuthRepository(get(), get(), get()) }
     single<CloudPostsRepository> { FirestorePostsRepository(get(), get()) }
     single<PushTokenRepository> { FirestorePushTokenRepository(get(), get(), get()) }
     single<AnalyticsTracker> { FirebaseAnalyticsTracker(get()) }
-    single<PetFactsRepository> { PetFactsRepositoryImpl(get(), get()) }
+    single<PetFactsRepository> { PetFactsRepositoryImpl(get(), get(), get()) }
 
     factory { GetFeedUseCase(get()) }
     factory { ToggleFavoriteUseCase(get()) }
+    factory { SavePostUseCase(get(), get(), get()) }
+    factory { DeletePostUseCase(get(), get(), get()) }
+    factory { ToggleResolvedUseCase(get(), get(), get()) }
+    factory { GetPetFactsUseCase(get()) }
 
     viewModel { FeedViewModel(get(), get(), get()) }
     viewModel { PetFactsViewModel(get(), get()) }
-    viewModel { FavoritesViewModel(get()) }
-    viewModel { ProfileViewModel(get(), get(), get(), get()) }
+    viewModel { FavoritesViewModel(get(), get()) }
+    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SetupViewModel(get(), get()) }
-    viewModel { CreateViewModel(get(), get(), get()) }
-    viewModel { MyPostsViewModel(get(), get()) }
-    viewModel { CloudDetailViewModel(get(), get()) }
-    viewModel { DetailViewModel(get(), get()) } // SavedStateHandle is provided by Koin
-    viewModel { AppShellViewModel(get(), get(), get(), get()) }
+    viewModel { CreateViewModel(get(), get(), get(), get()) }
+    viewModel { CloudDetailViewModel(get(), get(), get()) }
+    viewModel { DetailViewModel(get(), get(), get(), get()) }
+    viewModel { AppShellViewModel(get(), get(), get(), get(), get()) }
 }

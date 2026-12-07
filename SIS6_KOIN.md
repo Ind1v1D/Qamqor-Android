@@ -490,17 +490,17 @@ The architecture from SIS5/SIS6 stays the same. Every ViewModel exposes a `State
 
 ### 13.1 Requirements → where they are done
 
-| # | Requirement | Where |
-|---|---|---|
-| 1 | Firebase connected, BoM, no `-ktx` | `app/google-services.json`, `gradle/libs.versions.toml`, `app/build.gradle.kts` |
-| 2 | Sign-up / sign-in, readable errors, loading | `ui/setup/SetupViewModel.kt`, `ui/setup/AuthError.kt`, `ui/setup/SetupScreen.kt` |
-| 3 | Session kept, Sign out | `ui/navigation/AppShellViewModel.kt`, `ui/navigation/AppShell.kt` |
-| 4 | Data in `users/{uid}/posts`, add / update / delete | `data/CloudPost.kt`, `data/CloudPostsRepository.kt`, `data/FirestorePostsRepository.kt` |
-| 5 | Live list: `snapshots()` → `stateIn` | `FirestorePostsRepository.myPosts()`, `ui/profile/MyPostsViewModel.kt` |
-| 6 | Rules: only the owner | `firestore.rules` (published in the console) |
-| 7 | Push notifications | `push/PushService.kt`, `util/Notifications.kt`, `data/FirestorePushTokenRepository.kt`, `AndroidManifest.xml` |
-| 8 | Analytics events + SCREEN_VIEW | `analytics/AnalyticsTracker.kt`, `analytics/FirebaseAnalyticsTracker.kt`, `ui/components/TrackScreen.kt` |
-| 9 | Koin provides Firebase | `di/FirebaseModule.kt`, `di/AppModule.kt`, `QamqorApp.kt` |
+| #   | Requirement                                        | Where                                                                                                         |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | Firebase connected, BoM, no `-ktx`                 | `app/google-services.json`, `gradle/libs.versions.toml`, `app/build.gradle.kts`                               |
+| 2   | Sign-up / sign-in, readable errors, loading        | `ui/setup/SetupViewModel.kt`, `ui/setup/AuthError.kt`, `ui/setup/SetupScreen.kt`                              |
+| 3   | Session kept, Sign out                             | `ui/navigation/AppShellViewModel.kt`, `ui/navigation/AppShell.kt`                                             |
+| 4   | Data in `users/{uid}/posts`, add / update / delete | `data/CloudPost.kt`, `data/CloudPostsRepository.kt`, `data/FirestorePostsRepository.kt`                       |
+| 5   | Live list: `snapshots()` → `stateIn`               | `FirestorePostsRepository.myPosts()`, `ui/profile/MyPostsViewModel.kt`                                        |
+| 6   | Rules: only the owner                              | `firestore.rules` (published in the console)                                                                  |
+| 7   | Push notifications                                 | `push/PushService.kt`, `util/Notifications.kt`, `data/FirestorePushTokenRepository.kt`, `AndroidManifest.xml` |
+| 8   | Analytics events + SCREEN_VIEW                     | `analytics/AnalyticsTracker.kt`, `analytics/FirebaseAnalyticsTracker.kt`, `ui/components/TrackScreen.kt`      |
+| 9   | Koin provides Firebase                             | `di/FirebaseModule.kt`, `di/AppModule.kt`, `QamqorApp.kt`                                                     |
 
 ### 13.2 Files
 
