@@ -1,0 +1,250 @@
+package com.example.qamqorapp.presentation.feed
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.qamqorapp.R
+import com.example.qamqorapp.domain.model.District
+import com.example.qamqorapp.domain.model.Post
+import com.example.qamqorapp.domain.model.PostStatus
+import com.example.qamqorapp.domain.model.Species
+import com.example.qamqorapp.presentation.components.EmptyState
+import com.example.qamqorapp.presentation.components.ErrorState
+import com.example.qamqorapp.presentation.components.FeedFilterRow
+import com.example.qamqorapp.presentation.components.LoadingState
+import com.example.qamqorapp.presentation.components.PostCard
+import com.example.qamqorapp.presentation.components.QamqorField
+import com.example.qamqorapp.presentation.components.QamqorTopBar
+import com.example.qamqorapp.presentation.components.StatusSegments
+import com.example.qamqorapp.presentation.theme.Dimens
+import com.example.qamqorapp.presentation.theme.LocalQamqorColors
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun FeedRoute(
+    onOpenPost: (Long) -> Unit,
+    onCreatePost: () -> Unit,
+    onShowMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewModel = koinViewModel<FeedViewModel>()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val addedFavMsg = stringResource(R.string.snackbar_favorite_added)
+    val removedFavMsg = stringResource(R.string.snackbar_favorite_removed)
+
+    FeedScreen(
+        uiState = state,
+        onQueryChange = viewModel::onQueryChange,
+        onStatusSelected = viewModel::selectStatus,
+        onSpeciesClick = viewModel::toggleSpecies,
+        onDistrictSelected = viewModel::selectDistrict,
+        onClearFilters = viewModel::clearFilters,
+        onFavouriteClick = { post ->
+            viewModel.onFavouriteClick(post)
+            onShowMessage(if (post.isFavorite) removedFavMsg else addedFavMsg)
+        },
+        onRetry = viewModel::onRetry,
+        onOpenPost = onOpenPost,
+        onCreatePost = onCreatePost,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun FeedScreen(
+    uiState: FeedUiState,
+    onQueryChange: (String) -> Unit,
+    onStatusSelected: (PostStatus?) -> Unit,
+    onSpeciesClick: (Species) -> Unit,
+    onDistrictSelected: (District?) -> Unit,
+    onClearFilters: () -> Unit,
+    onFavouriteClick: (Post) -> Unit,
+    onRetry: () -> Unit,
+    onOpenPost: (Long) -> Unit,
+    onCreatePost: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalQamqorColors.current
+
+    val subtitle = stringResource(
+        R.string.feed_subtitle,
+        stringResource(R.string.feed_city),
+        pluralStringResource(
+            R.plurals.posts_count,
+            uiState.activeCount,
+            uiState.activeCount,
+        ),
+    )
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.bg,
+        topBar = {
+            QamqorTopBar(
+                title = stringResource(R.string.feed_brand),
+                subtitle = subtitle,
+            ) {
+                Column(
+                    modifier = Modifier.padding(
+                        start = Dimens.ContentPadding.dp,
+                        end = Dimens.ContentPadding.dp,
+                        bottom = Dimens.SegmentsTopSpacing.dp,
+                    ),
+                ) {
+                    StatusSegments(
+                        selected = uiState.filters.status,
+                        onSelect = onStatusSelected,
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onCreatePost,
+                shape = CircleShape,
+                containerColor = colors.amber,
+                contentColor = Color.White,
+                modifier = Modifier.size(Dimens.FabSize.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.cd_create_post),
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            SearchField(
+                value = uiState.query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.padding(
+                    horizontal = Dimens.ContentPadding.dp,
+                    vertical = 8.dp,
+                ),
+            )
+
+            FeedFilterRow(
+                species = uiState.filters.species,
+                district = uiState.filters.district,
+                onSpecies = onSpeciesClick,
+                onDistrict = onDistrictSelected,
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                when {
+                    uiState.isLoading -> LoadingState()
+
+                    uiState.hasError -> ErrorState(
+                        message = uiState.errorMessage?.ifBlank { null }
+                            ?: stringResource(R.string.error_generic),
+                        onRetry = onRetry,
+                    )
+
+                    uiState.isEmpty -> EmptyState(
+                        icon = Icons.Filled.Search,
+                        title = stringResource(R.string.feed_empty_title),
+                        body = stringResource(R.string.feed_empty_body),
+                        actionLabel = if (uiState.isFiltered) {
+                            stringResource(R.string.feed_retry)
+                        } else {
+                            null
+                        },
+                        onAction = if (uiState.isFiltered) onClearFilters else null,
+                    )
+
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = Dimens.ContentPadding.dp,
+                            end = Dimens.ContentPadding.dp,
+                            top = Dimens.CardSpacing.dp,
+                            bottom = Dimens.FabSize.dp + Dimens.ContentPadding.dp * 2,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.CardSpacing.dp),
+                    ) {
+                        items(uiState.posts, key = { it.id }) { post ->
+                            PostCard(
+                                post = post,
+                                onClick = { onOpenPost(post.id) },
+                                onToggleFavorite = { onFavouriteClick(post) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalQamqorColors.current
+    QamqorField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        placeholder = stringResource(R.string.feed_search_hint),
+        containerColor = colors.panel,
+        leading = {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = null,
+                tint = colors.inkSoft,
+                modifier = Modifier.size(18.dp),
+            )
+        },
+        trailing = {
+            AnimatedVisibility(visible = value.isNotEmpty()) {
+                IconButton(
+                    onClick = { onValueChange("") },
+                    modifier = Modifier.size(Dimens.TouchTarget.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.cd_clear_search),
+                        tint = colors.inkSoft,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        },
+    )
+}

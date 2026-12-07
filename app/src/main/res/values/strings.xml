@@ -2,12 +2,11 @@
     <string name="app_name">Qamqor</string>
 
     <!-- App-wide -->
-    <string name="back">Back</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>
-    <string name="close">Close</string>
     <string name="error_required">This field is required</string>
+    <string name="error_email">Enter a valid email address</string>
     <string name="error_phone">Enter a valid phone number</string>
     <string name="error_title">Something went wrong</string>
     <string name="error_generic">Couldn\'t load the data. Please try again.</string>
@@ -16,16 +15,30 @@
     <!-- Tabs -->
     <string name="tab_feed">Feed</string>
     <string name="tab_favorites">Favorites</string>
+    <string name="tab_facts">Facts</string>
     <string name="tab_profile">Profile</string>
 
-    <!-- First-run profile setup -->
+    <!-- Pet facts loaded from the API -->
+    <string name="facts_title">Pet facts</string>
+    <string name="facts_subtitle">Cats and dogs</string>
+    <string name="facts_cached_banner">Offline mode · showing cached facts</string>
+    <string name="facts_empty_title">No facts yet</string>
+    <string name="facts_empty_body">Tap Retry to load fun facts about cats and dogs.</string>
+    <string name="facts_offline_error">No internet connection. Connect and tap Retry.</string>
+
+    <!-- First-run login -->
     <string name="setup_title">Welcome to Qamqor</string>
-    <string name="setup_subtitle">The caring place for lost and found pets in Almaty. Tell us who you are so people can reach you.</string>
+    <string name="setup_subtitle">Sign in to post, save and respond to lost and found pets in Almaty.</string>
     <string name="setup_name">Your name</string>
     <string name="setup_name_hint">Aigerim K.</string>
     <string name="setup_phone">Phone number</string>
     <string name="setup_phone_hint">+7 707 000 00 00</string>
-    <string name="setup_submit">Get started</string>
+    <string name="setup_submit">Sign in</string>
+    <string name="setup_register">Create account</string>
+    <string name="login_username">Email</string>
+    <string name="login_username_hint">you@example.com</string>
+    <string name="login_password">Password</string>
+    <string name="login_password_hint">Your password</string>
 
     <!-- Feed -->
     <string name="feed_city">Almaty</string>
@@ -37,10 +50,13 @@
     <string name="seg_adopt">Rehoming</string>
     <string name="chip_dogs">Dogs</string>
     <string name="chip_cats">Cats</string>
+    <string name="chip_other">Other</string>
     <string name="feed_empty_title">Nothing here yet</string>
     <string name="feed_empty_body">No posts match these filters. Try clearing a filter, or tap + to add the first one.</string>
     <string name="feed_retry">Clear filters</string>
     <string name="feed_search_hint">Search by name or breed</string>
+    <string name="cd_create_post">Create new post</string>
+    <string name="cd_clear_search">Clear search</string>
 
     <!-- Post card / status -->
     <string name="status_lost">Lost</string>
@@ -63,12 +79,16 @@
     <string name="detail_unfavorite">Saved</string>
     <string name="detail_call">Call</string>
     <string name="detail_not_found">This post no longer exists</string>
+    <string name="detail_not_found_body">It may have been deleted or resolved by the author.</string>
 
-    <!-- Create -->
+    <!-- Create / Edit -->
     <string name="create_title">New post</string>
+    <string name="edit_title">Edit post</string>
+    <string name="edit_post">Edit post</string>
     <string name="create_emoji_hint">Pick an emoji</string>
     <string name="create_name">Name / short description</string>
     <string name="create_name_hint">Rex, German Shepherd mix</string>
+    <string name="create_breed_hint">Shepherd mix</string>
     <string name="create_district">District</string>
     <string name="create_district_hint">Almalinsky district</string>
     <string name="create_phone">Contact phone</string>
@@ -77,10 +97,18 @@
     <string name="create_description_hint">Spooked by the fireworks, ran away from the yard…</string>
     <string name="create_submit">Publish</string>
     <string name="create_saved">Post published</string>
+    <string name="edit_saved">Post updated</string>
+
+    <!-- Snackbar feedback -->
+    <string name="snackbar_favorite_added">Saved to favorites</string>
+    <string name="snackbar_favorite_removed">Removed from favorites</string>
+    <string name="snackbar_profile_saved">Profile updated</string>
+    <string name="snackbar_post_deleted">Post deleted</string>
+    <string name="snackbar_post_solved">Marked as solved</string>
+    <string name="snackbar_post_reopened">Post reopened</string>
 
     <!-- Favorites -->
     <string name="favorites_title">Favorites</string>
-    <string name="favorites_count">%1$d saved posts</string>
     <string name="favorites_empty_title">Nothing saved yet</string>
     <string name="favorites_empty_body">Tap ☆ on a card in the feed and the post will show up here.</string>
 
@@ -93,19 +121,19 @@
     <string name="profile_my_posts">My posts</string>
     <string name="profile_no_posts">You have not published anything yet.</string>
     <string name="profile_mark_solved">Mark as solved</string>
-    <string name="profile_unmark_solved">Reopen post</string>
+    <string name="profile_mark_active">Mark as active</string>
     <string name="profile_delete">Delete post</string>
     <string name="profile_delete_confirm">Delete this post? This cannot be undone.</string>
     <string name="profile_signout">Sign out</string>
-    <string name="profile_signout_confirm">Your posts stay on this device, but the profile will be cleared and you will be asked to set it up again.</string>
+    <string name="profile_signout_confirm">Your local data stays on this device, and you will be returned to the sign-in screen.</string>
     <string name="profile_signout_title">Sign out?</string>
+    <string name="my_posts_loading">Loading your posts…</string>
 
     <!-- Relative time -->
     <string name="time_just_now">just now</string>
     <string name="time_today">today</string>
     <string name="time_yesterday">yesterday</string>
     <string name="time_minutes">%1$d min ago</string>
-    <string name="time_hours">%1$d h ago</string>
 
     <!-- Districts -->
     <string name="district_almalinsky">Almalinsky district</string>
@@ -122,6 +150,10 @@
         <item quantity="one">%d active post</item>
         <item quantity="other">%d active posts</item>
     </plurals>
+    <plurals name="favorites_count">
+        <item quantity="one">%d saved post</item>
+        <item quantity="other">%d saved posts</item>
+    </plurals>
     <plurals name="days_count">
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>
@@ -135,8 +167,7 @@
         <item quantity="other">%d months ago</item>
     </plurals>
 
-    <!-- Demo content seeded on first launch (data/Seed.kt). These are user-visible
-         strings like any other, so they follow the active locale. -->
+    <!-- Demo content seeded on first launch -->
     <string name="seed_author_dauren">Dauren S.</string>
     <string name="seed_author_madina">Madina Zh.</string>
     <string name="seed_author_me">Aigerim K.</string>
@@ -177,7 +208,7 @@
     <string name="seed_p6_marks">Blue collar</string>
     <string name="seed_p6_description">Found! The owner took him home — thank you to everyone who responded.</string>
 
-    <string name="seed_p7_name">African grey parrot sdada, female</string>
+    <string name="seed_p7_name">African grey parrot, female</string>
     <string name="seed_p7_breed">African grey</string>
     <string name="seed_p7_address">Tole bi St.</string>
     <string name="seed_p7_marks">Bald left cheek, says hello</string>
@@ -195,7 +226,34 @@
     <string name="settings_debug">Demo: simulate error</string>
     <string name="debug_on">On</string>
     <string name="debug_off">Off</string>
-    <string name="profile_add_photo">Change photo</string>
-    <string name="profile_camera_denied">Camera permission is needed to take a profile photo</string>
-    <string name="profile_camera_unavailable">No camera app available</string>
+
+    <!-- Profile photo -->
+    <string name="photo_take">Take photo</string>
+    <string name="photo_change">Change photo</string>
+    <string name="photo_remove">Remove photo</string>
+    <string name="photo_avatar_description">Profile photo. Tap to take a new one</string>
+    <string name="photo_rationale_title">Camera access</string>
+    <string name="photo_rationale_body">The camera is used only to take your profile photo. The photo is stored on this device.</string>
+    <string name="photo_allow">Allow</string>
+    <string name="photo_denied_title">Camera is blocked</string>
+    <string name="photo_denied_body">Camera access was denied. You can enable it in the app settings.</string>
+    <string name="photo_open_settings">Open settings</string>
+    <string name="photo_no_camera">No camera app found on this device</string>
+    <string name="photo_cancel">Cancel</string>
+
+    <!-- Auth / Cloud errors -->
+    <string name="auth_error_weak_password">Use at least 6 characters.</string>
+    <string name="auth_error_invalid_credentials">Wrong email or password.</string>
+    <string name="auth_error_email_in_use">This email already has an account.</string>
+    <string name="auth_error_network">No connection. Try again.</string>
+    <string name="auth_error_generic">Something went wrong. Try again.</string>
+    <string name="cloud_error_permission">No access to your posts. Sign in again.</string>
+    <string name="cloud_error_offline">No connection. Try again.</string>
+    <string name="cloud_error_signed_out">You are signed out. Sign in again.</string>
+    <string name="cloud_error_generic">Could not sync your posts. Try again.</string>
+
+    <!-- Push notifications -->
+    <string name="notification_channel_id" translatable="false">qamqor_alerts</string>
+    <string name="notification_channel_name">Pet alerts</string>
+    <string name="notification_channel_description">News about lost and found pets</string>
 </resources>

@@ -1,0 +1,158 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (Qamqor Android App)
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (Firebase Auth UID)
+// Fields:
+//   - fcmToken: string (optional, 1..1024 chars) - device push token,
+//     written via SetOptions.merge() and removed via FieldValue.delete() on sign-out.
+//
+// Subcollection: users/{userId}/posts
+// Document ID: {postId} (auto-generated Firestore document ID)
+// Fields:
+//   - status: string (required, enum: "LOST" | "FOUND" | "ADOPT")
+//   - species: string (required, enum: "DOG" | "CAT" | "OTHER")
+//   - name: string (required, non-empty, max 200 chars)
+//   - breed: string (optional, max 120 chars)
+//   - district: string (required, non-empty, max 64 chars)
+//   - address: string (optional, max 200 chars)
+//   - marks: string (optional, max 200 chars)
+//   - description: string (optional, max 1000 chars)
+//   - emoji: string (required, non-empty, max 16 chars)
+//   - phone: string (required, non-empty, max 40 chars)
+//   - author: string (optional, max 120 chars)
+//   - resolved: bool (required)
+//   - favorite: bool (required)
+//   - createdAt: timestamp (required; equals request.time on create,
+//     preserved or refreshed to request.time on update)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    function hasRequiredFields(data, requiredFields) {
+      return data.keys().hasAll(requiredFields);
+    }
+
+    function isNonEmptyString(value, maxLen) {
+      return value is string
+        && value.trim().size() > 0
+        && value.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators (used in BOTH create and update)
+    // ===============================================================
+
+    // Validates users/{userId}. Supports merge writes of fcmToken
+    // and FieldValue.delete() removing fcmToken on sign-out.
+    function isValidUserDoc(data) {
+      return hasOnlyAllowedFields(data, ['fcmToken'])
+        && (!('fcmToken' in data) || isNonEmptyString(data.fcmToken, 1024));
+    }
+
+    // Validates users/{userId}/posts/{postId}.
+    // On partial updates (e.g. resolved / favorite), Firestore merges
+    // resource.data into request.resource.data before evaluating rules.
+    function isValidPost(data) {
+      return hasOnlyAllowedFields(data, [
+          'status',
+          'species',
+          'name',
+          'breed',
+          'district',
+          'address',
+          'marks',
+          'description',
+          'emoji',
+          'phone',
+          'author',
+          'resolved',
+          'favorite',
+          'createdAt'
+        ])
+        && hasRequiredFields(data, [
+          'status',
+          'species',
+          'name',
+          'district',
+          'emoji',
+          'phone',
+          'resolved',
+          'favorite',
+          'createdAt'
+        ])
+        && data.status is string && data.status in ['LOST', 'FOUND', 'ADOPT']
+        && data.species is string && data.species in ['DOG', 'CAT', 'OTHER']
+        && isNonEmptyString(data.name, 200)
+        && isValidOptionalString(data, 'breed', 120)
+        && isNonEmptyString(data.district, 64)
+        && isValidOptionalString(data, 'address', 200)
+        && isValidOptionalString(data, 'marks', 200)
+        && isValidOptionalString(data, 'description', 1000)
+        && isNonEmptyString(data.emoji, 16)
+        && isNonEmptyString(data.phone, 40)
+        && isValidOptionalString(data, 'author', 120)
+        && data.resolved is bool
+        && data.favorite is bool
+        && data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private per-user document (stores FCM push token)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserDoc(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      // Owner-only pet posts subcollection
+      match /posts/{postId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidPost(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidPost(request.resource.data)
+          && (
+            request.resource.data.createdAt == resource.data.createdAt
+            || request.resource.data.createdAt == request.time
+          );
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Explicit default deny for any other collection or document
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
