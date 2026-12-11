@@ -1,8 +1,11 @@
 package com.example.qamqorapp.presentation.create
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.qamqorapp.data.local.PostPhotoStore
 import com.example.qamqorapp.domain.model.District
 import com.example.qamqorapp.domain.model.Post
 import com.example.qamqorapp.domain.model.PostStatus
@@ -13,17 +16,19 @@ import com.example.qamqorapp.domain.usecase.SavePostUseCase
 import com.example.qamqorapp.presentation.CloudError
 import com.example.qamqorapp.presentation.toCloudError
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class CreateUiState(
     val editingCloudId: String? = null,
     val status: PostStatus = PostStatus.LOST,
     val species: Species = Species.DOG,
-    val emoji: String = "🐕",
+    val photoUri: String = "",
     val name: String = "",
     val breed: String = "",
     val district: District? = null,
@@ -48,6 +53,7 @@ class CreateViewModel(
     private val localPosts: PostRepository,
     private val cloudPosts: CloudPostsRepository,
     private val savePost: SavePostUseCase,
+    private val postPhotoStore: PostPhotoStore,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -72,14 +78,16 @@ class CreateViewModel(
     private fun loadExistingPost(cloudId: String) {
         viewModelScope.launch {
             try {
-                val post = cloudPosts.getPost(cloudId) ?: localPosts.findByCloudId(cloudId)
+                val localPost = localPosts.findByCloudId(cloudId)
+                val post = cloudPosts.getPost(cloudId) ?: localPost
                 if (post != null) {
+                    val photoUri = post.photoUri.ifBlank { localPost?.photoUri.orEmpty() }
                     _uiState.update {
                         it.copy(
                             editingCloudId = cloudId,
                             status = post.status,
                             species = post.species,
-                            emoji = post.emoji,
+                            photoUri = photoUri,
                             name = post.name,
                             breed = post.breed,
                             district = post.district,
@@ -112,7 +120,39 @@ class CreateViewModel(
 
     fun selectStatus(value: PostStatus) = _uiState.update { it.copy(status = value) }
     fun selectSpecies(value: Species) = _uiState.update { it.copy(species = value) }
-    fun selectEmoji(value: String) = _uiState.update { it.copy(emoji = value) }
+    fun removePhoto() = _uiState.update { it.copy(photoUri = "") }
+
+    suspend fun newCaptureUri(context: Context): Uri = withContext(Dispatchers.IO) {
+        postPhotoStore.newCaptureUri(context)
+    }
+
+    fun onPhotoCaptured(success: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (success) {
+                val path = postPhotoStore.commitCapture()
+                if (path != null) {
+                    _uiState.update { it.copy(photoUri = path) }
+                }
+            } else {
+                postPhotoStore.discardCapture()
+            }
+        }
+    }
+
+    fun onPhotoPicked(context: Context, uri: Uri?) {
+        if (uri == null) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val path = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    postPhotoStore.saveFromStream(stream)
+                }
+            }.getOrNull()
+            if (path != null) {
+                _uiState.update { it.copy(photoUri = path) }
+            }
+        }
+    }
+
     fun selectDistrict(value: District) = _uiState.update {
         it.copy(district = value, districtError = false)
     }
@@ -159,7 +199,8 @@ class CreateViewModel(
                         address = state.address,
                         marks = state.marks,
                         description = state.description,
-                        emoji = state.emoji,
+                        emoji = "",
+                        photoUri = state.photoUri,
                         phone = state.phone,
                     ),
                 )

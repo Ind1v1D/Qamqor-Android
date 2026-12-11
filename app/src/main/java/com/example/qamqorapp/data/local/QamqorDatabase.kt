@@ -14,7 +14,7 @@ import com.example.qamqorapp.data.local.entity.ProfileEntity
 
 @Database(
     entities = [PostEntity::class, ProfileEntity::class, PetFactEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -43,6 +43,12 @@ abstract class QamqorDatabase : RoomDatabase() {
                     )
                     """.trimIndent(),
                 )
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE posts ADD COLUMN photoUri TEXT NOT NULL DEFAULT ''")
             }
         }
     }

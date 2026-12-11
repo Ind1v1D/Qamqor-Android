@@ -18,13 +18,24 @@
     <string name="tab_facts">Facts</string>
     <string name="tab_profile">Profile</string>
 
-    <!-- Pet facts loaded from the API -->
+    <!-- Pet facts -->
     <string name="facts_title">Pet facts</string>
-    <string name="facts_subtitle">Cats and dogs</string>
+    <string name="facts_subtitle">Curated stories about cats &amp; dogs</string>
     <string name="facts_cached_banner">Offline mode · showing cached facts</string>
     <string name="facts_empty_title">No facts yet</string>
-    <string name="facts_empty_body">Tap Retry to load fun facts about cats and dogs.</string>
+    <string name="facts_empty_body">Tap Retry to load facts about cats and dogs.</string>
     <string name="facts_offline_error">No internet connection. Connect and tap Retry.</string>
+    <string name="facts_spotlight_badge">Did you know?</string>
+    <string name="facts_next">Next fact</string>
+    <string name="facts_shuffle">Shuffle</string>
+    <string name="facts_share">Share</string>
+    <string name="facts_share_chooser">Share pet fact</string>
+    <string name="facts_all_section">Explore all facts</string>
+    <string name="facts_filter_all">All</string>
+    <string name="facts_cat_label">Cats</string>
+    <string name="facts_dog_label">Dogs</string>
+    <string name="facts_cat_singular">Cat fact</string>
+    <string name="facts_dog_singular">Dog fact</string>
 
     <!-- First-run login -->
     <string name="setup_title">Welcome to Qamqor</string>
@@ -40,7 +51,7 @@
     <string name="login_password">Password</string>
     <string name="login_password_hint">Your password</string>
 
-    <!-- Feed -->
+    <!-- Feed & Filters -->
     <string name="feed_city">Almaty</string>
     <string name="feed_brand">Qamqor</string>
     <string name="feed_subtitle">%1$s · %2$s</string>
@@ -51,12 +62,23 @@
     <string name="chip_dogs">Dogs</string>
     <string name="chip_cats">Cats</string>
     <string name="chip_other">Other</string>
+    <string name="species_dog">Dog</string>
+    <string name="species_cat">Cat</string>
+    <string name="species_other">Pet</string>
     <string name="feed_empty_title">Nothing here yet</string>
-    <string name="feed_empty_body">No posts match these filters. Try clearing a filter, or tap + to add the first one.</string>
+    <string name="feed_empty_body">No posts match your search or filters. Try adjusting them or tap + to add a post.</string>
     <string name="feed_retry">Clear filters</string>
-    <string name="feed_search_hint">Search by name or breed</string>
+    <string name="feed_search_hint">Search by name, breed or address</string>
     <string name="cd_create_post">Create new post</string>
     <string name="cd_clear_search">Clear search</string>
+    <string name="cd_open_filters">Open filters</string>
+    <string name="filters_title">Filters</string>
+    <string name="filters_status">Status</string>
+    <string name="filters_species">Animal</string>
+    <string name="filters_district">District</string>
+    <string name="filters_all_districts">Any district</string>
+    <string name="filters_reset">Reset</string>
+    <string name="filters_apply">Apply filters</string>
 
     <!-- Post card / status -->
     <string name="status_lost">Lost</string>
@@ -65,7 +87,7 @@
     <string name="status_solved">Solved</string>
     <string name="cd_bookmark">Save to favorites</string>
     <string name="cd_remove_bookmark">Remove from favorites</string>
-    <string name="cd_post_emoji">Post illustration</string>
+    <string name="cd_post_photo">Pet photo</string>
 
     <!-- Detail -->
     <string name="detail_back">Back</string>
@@ -85,7 +107,9 @@
     <string name="create_title">New post</string>
     <string name="edit_title">Edit post</string>
     <string name="edit_post">Edit post</string>
-    <string name="create_emoji_hint">Pick an emoji</string>
+    <string name="create_photo_label">Pet photo</string>
+    <string name="create_photo_add">Add photo</string>
+    <string name="create_photo_hint">Upload from gallery or take a photo</string>
     <string name="create_name">Name / short description</string>
     <string name="create_name_hint">Rex, German Shepherd mix</string>
     <string name="create_breed_hint">Shepherd mix</string>
@@ -110,7 +134,7 @@
     <!-- Favorites -->
     <string name="favorites_title">Favorites</string>
     <string name="favorites_empty_title">Nothing saved yet</string>
-    <string name="favorites_empty_body">Tap ☆ on a card in the feed and the post will show up here.</string>
+    <string name="favorites_empty_body">Tap the star icon on any card in the feed to save it here.</string>
 
     <!-- Profile -->
     <string name="profile_title">Profile</string>
@@ -122,6 +146,9 @@
     <string name="profile_no_posts">You have not published anything yet.</string>
     <string name="profile_mark_solved">Mark as solved</string>
     <string name="profile_mark_active">Mark as active</string>
+    <string name="profile_action_edit">Edit</string>
+    <string name="profile_action_solve">Solved</string>
+    <string name="profile_action_reopen">Reopen</string>
     <string name="profile_delete">Delete post</string>
     <string name="profile_delete_confirm">Delete this post? This cannot be undone.</string>
     <string name="profile_signout">Sign out</string>
@@ -221,19 +248,22 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="settings_language">Language</string>
-    <string name="lang_en">EN</string>
-    <string name="lang_ru">RU</string>
-    <string name="settings_debug">Demo: simulate error</string>
-    <string name="debug_on">On</string>
-    <string name="debug_off">Off</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ru">Russian</string>
 
-    <!-- Profile photo -->
+    <!-- Profile photo & media picker -->
+    <string name="photo_choose_title">Profile photo</string>
+    <string name="photo_gallery">Choose from gallery</string>
+    <string name="photo_gallery_short">Gallery</string>
+    <string name="photo_camera_short">Camera</string>
     <string name="photo_take">Take photo</string>
     <string name="photo_change">Change photo</string>
+    <string name="photo_add">Add photo</string>
     <string name="photo_remove">Remove photo</string>
-    <string name="photo_avatar_description">Profile photo. Tap to take a new one</string>
+    <string name="photo_save_error">Could not load this photo. Please try another one.</string>
+    <string name="photo_avatar_description">Profile photo. Tap to change</string>
     <string name="photo_rationale_title">Camera access</string>
-    <string name="photo_rationale_body">The camera is used only to take your profile photo. The photo is stored on this device.</string>
+    <string name="photo_rationale_body">The camera is used only to take your photo. Photos are stored on this device.</string>
     <string name="photo_allow">Allow</string>
     <string name="photo_denied_title">Camera is blocked</string>
     <string name="photo_denied_body">Camera access was denied. You can enable it in the app settings.</string>

@@ -6,7 +6,6 @@ import com.example.qamqorapp.domain.model.PostStatus
 import com.example.qamqorapp.domain.model.Species
 import com.example.qamqorapp.domain.model.UserProfile
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 
 interface PostRepository {
     fun feed(
@@ -38,7 +37,4 @@ interface PostRepository {
 
     suspend fun seedIfEmpty()
     suspend fun reseedDemo(language: String)
-
-    val shouldFail: StateFlow<Boolean>
-    fun setSimulateError(value: Boolean)
 }

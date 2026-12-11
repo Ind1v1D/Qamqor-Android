@@ -8,7 +8,7 @@ Built with **Kotlin**, **Jetpack Compose (Material 3)**, **Clean Architecture (P
 
 ## Demo Video
 
-- **2-minute demo video:** _[Add your YouTube / Google Drive demo link here before submission]_
+- **2-minute demo video:** [Watch Demo Video on Google Drive](https://drive.google.com/file/d/1qgIGKivJsZm-Awli-iU0sIBxYPKC2qWY/view?usp=drive_link)
 - **Debug APK:** Built via `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk` (attach to a GitHub Release).
 
 ---

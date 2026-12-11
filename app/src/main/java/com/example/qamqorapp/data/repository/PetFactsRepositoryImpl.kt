@@ -28,7 +28,7 @@ class PetFactsRepositoryImpl(
     override suspend fun getFacts(language: String): PetFactsResult = withContext(Dispatchers.IO) {
         if (language == "ru") {
             val entities = LocalPetFacts.russian.map {
-                PetFactEntity(text = it.text, emoji = it.emoji, language = "ru")
+                PetFactEntity(text = it.text, emoji = it.category.name, language = "ru")
             }
             petFactDao.replaceForLanguage("ru", entities)
             return@withContext PetFactsResult(

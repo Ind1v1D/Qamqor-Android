@@ -3,6 +3,7 @@ package com.example.qamqorapp.presentation.feed
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.qamqorapp.data.local.Seed
 import com.example.qamqorapp.domain.model.District
 import com.example.qamqorapp.domain.model.Post
 import com.example.qamqorapp.domain.model.PostStatus
@@ -20,7 +21,7 @@ private val previewPosts = listOf(
         address = "Satpayev St.",
         marks = "Red collar",
         description = "Spooked by the fireworks and ran out of our yard.",
-        emoji = "🐕",
+        photoUri = Seed.PHOTO_REX,
         author = "Dauren S.",
         isFavorite = true,
     ),
@@ -34,7 +35,7 @@ private val previewPosts = listOf(
         address = "52 Abay Ave.",
         marks = "White spot on the forehead",
         description = "Has sat by our entrance for three days and is friendly.",
-        emoji = "🐈",
+        photoUri = Seed.PHOTO_GINGER_CAT,
         author = "Madina Zh.",
     ),
     Post(
@@ -47,7 +48,7 @@ private val previewPosts = listOf(
         address = "Dos shelter",
         marks = "Grey tabby coat",
         description = "Litter-trained, calm and vaccinated.",
-        emoji = "🐾",
+        photoUri = Seed.PHOTO_MURKA,
         author = "Aigerim K.",
     ),
 )
@@ -58,9 +59,7 @@ private fun PreviewFeed(uiState: FeedUiState, darkTheme: Boolean = false) {
         FeedScreen(
             uiState = uiState,
             onQueryChange = {},
-            onStatusSelected = {},
-            onSpeciesClick = {},
-            onDistrictSelected = {},
+            onApplyFilters = {},
             onClearFilters = {},
             onFavouriteClick = {},
             onRetry = {},

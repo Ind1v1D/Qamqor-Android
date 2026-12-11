@@ -14,17 +14,10 @@ import com.example.qamqorapp.domain.model.UserProfile
 import com.example.qamqorapp.domain.repository.PostRepository
 import com.example.qamqorapp.presentation.localizedFor
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 class RoomPostRepository(
     private val db: QamqorDatabase,
@@ -33,37 +26,41 @@ class RoomPostRepository(
     private val posts get() = db.postDao()
     private val profiles get() = db.profileDao()
 
-    private val _shouldFail = MutableStateFlow(false)
-    override val shouldFail: StateFlow<Boolean> = _shouldFail.asStateFlow()
-
-    override fun setSimulateError(value: Boolean) {
-        _shouldFail.value = value
-    }
-
-    private fun <T> Flow<T>.simulateNetwork(): Flow<T> = flow {
-        delay(NETWORK_DELAY_MS)
-        emitAll(this@simulateNetwork)
-    }.flowOn(Dispatchers.IO)
-
     override fun feed(
         status: PostStatus?,
         species: Species?,
         district: District?,
         query: String,
-    ): Flow<List<Post>> = flow {
-        delay(NETWORK_DELAY_MS)
-        if (_shouldFail.value) throw IOException("Simulated network error")
-        emitAll(posts.observeFeed(status, species, district, query).map { list -> list.map { it.toDomain() } })
-    }.flowOn(Dispatchers.IO)
+    ): Flow<List<Post>> {
+        val needle = query.trim()
+        return posts.observeFeed(status, species, district)
+            .map { entities ->
+                val domain = entities.map { it.toDomain() }
+                if (needle.isEmpty()) {
+                    domain
+                } else {
+                    domain.filter { post ->
+                        post.name.contains(needle, ignoreCase = true) ||
+                            post.breed.contains(needle, ignoreCase = true) ||
+                            post.marks.contains(needle, ignoreCase = true) ||
+                            post.address.contains(needle, ignoreCase = true) ||
+                            post.description.contains(needle, ignoreCase = true) ||
+                            post.author.contains(needle, ignoreCase = true)
+                    }
+                }
+            }
+            .flowOn(Dispatchers.IO)
+    }
 
-    override fun favorites(): Flow<List<Post>> = flow {
-        delay(NETWORK_DELAY_MS)
-        if (_shouldFail.value) throw IOException("Simulated network error")
-        emitAll(posts.observeFavorites().map { list -> list.map { it.toDomain() } })
-    }.flowOn(Dispatchers.IO)
+    override fun favorites(): Flow<List<Post>> =
+        posts.observeFavorites()
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(Dispatchers.IO)
 
     override fun post(id: Long): Flow<Post?> =
-        posts.observePost(id).map { it?.toDomain() }.simulateNetwork()
+        posts.observePost(id)
+            .map { it?.toDomain() }
+            .flowOn(Dispatchers.IO)
 
     override fun activeCount(): Flow<Int> = posts.observeActiveCount()
 
@@ -127,6 +124,7 @@ class RoomPostRepository(
                     marks = post.marks,
                     description = post.description,
                     emoji = post.emoji,
+                    photoUri = post.photoUri,
                     phone = post.phone,
                     author = post.author,
                     isResolved = post.isResolved,
@@ -143,17 +141,17 @@ class RoomPostRepository(
     }
 
     override suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
-        if (posts.count() == 0) {
-            posts.insertAll(Seed.posts(appContext))
+        when {
+            posts.count() == 0 -> posts.insertAll(Seed.posts(appContext))
+            posts.countSeededWithoutPhoto() > 0 -> {
+                posts.deleteSeeded()
+                posts.insertAll(Seed.posts(appContext))
+            }
         }
     }
 
     override suspend fun reseedDemo(language: String) = withContext(Dispatchers.IO) {
         posts.deleteSeeded()
         posts.insertAll(Seed.posts(appContext.localizedFor(language)))
-    }
-
-    companion object {
-        const val NETWORK_DELAY_MS = 400L
     }
 }

@@ -6,8 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,9 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.qamqorapp.R
@@ -55,9 +56,11 @@ import com.example.qamqorapp.presentation.components.BackButton
 import com.example.qamqorapp.presentation.components.EmptyState
 import com.example.qamqorapp.presentation.components.ErrorState
 import com.example.qamqorapp.presentation.components.LoadingState
+import com.example.qamqorapp.presentation.components.PostPhoto
 import com.example.qamqorapp.presentation.components.QamqorTopBar
 import com.example.qamqorapp.presentation.components.ResolvedTag
 import com.example.qamqorapp.presentation.components.StarOutlineIcon
+import com.example.qamqorapp.presentation.components.StatusTag
 import com.example.qamqorapp.presentation.components.labelRes
 import com.example.qamqorapp.presentation.components.statusLabel
 import com.example.qamqorapp.presentation.dialogs.ConfirmDialog
@@ -308,14 +311,38 @@ private fun DetailContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(Dimens.PhotoHeader.dp)
-                .background(Brush.linearGradient(listOf(colors.pine, colors.pine2))),
-            contentAlignment = Alignment.Center,
+                .height(250.dp),
         ) {
-            Text(
-                text = post.emoji.ifBlank { "🐾" },
-                style = MaterialTheme.typography.displaySmall.copy(fontSize = 52.sp),
+            PostPhoto(
+                photoUri = post.photoUri,
+                species = post.species,
+                status = post.status,
+                contentDescription = stringResource(R.string.cd_post_photo),
+                placeholderIconSize = 64.dp,
+                modifier = Modifier.fillMaxSize(),
             )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(80.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.48f)),
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp),
+            ) {
+                if (post.isResolved) {
+                    ResolvedTag(elevated = true)
+                } else {
+                    StatusTag(status = post.status, elevated = true)
+                }
+            }
         }
 
         Column(
@@ -327,7 +354,7 @@ private fun DetailContent(
 
             Text(
                 text = post.name,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 color = colors.ink,
             )
             Text(
@@ -337,52 +364,59 @@ private fun DetailContent(
                 modifier = Modifier.padding(top = 4.dp),
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.InfoGridGap.dp),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
             ) {
                 InfoCell(
                     label = stringResource(R.string.detail_field_breed),
                     value = post.breed.ifBlank { "—" },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
                 InfoCell(
                     label = stringResource(R.string.detail_field_status),
                     value = statusLabel(post.status),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
             }
             Spacer(modifier = Modifier.height(Dimens.InfoGridGap.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.InfoGridGap.dp),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
             ) {
                 InfoCell(
                     label = stringResource(R.string.detail_field_marks),
                     value = post.marks.ifBlank { "—" },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
                 InfoCell(
                     label = stringResource(R.string.detail_field_author),
                     value = author.ifBlank { "—" },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
             }
 
-            if (post.isResolved) {
-                Spacer(modifier = Modifier.height(14.dp))
-                ResolvedTag()
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
             Text(
                 text = post.description.ifBlank {
                     stringResource(R.string.detail_no_description)
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.inkSoft,
+                color = colors.ink,
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -409,25 +443,22 @@ private fun InfoCell(
     val colors = LocalQamqorColors.current
     Column(
         modifier = modifier
-            .height(Dimens.InfoCellHeight.dp)
+            .defaultMinSize(minHeight = Dimens.InfoCellHeight.dp)
             .clip(RoundedCornerShape(Dimens.InfoCellRadius.dp))
             .background(colors.bg)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = colors.inkSoft,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.labelMedium,
             color = colors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

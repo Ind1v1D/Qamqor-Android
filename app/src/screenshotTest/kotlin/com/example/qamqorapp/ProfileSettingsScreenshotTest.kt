@@ -10,8 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import com.example.qamqorapp.data.local.Seed
 import com.example.qamqorapp.domain.model.District
 import com.example.qamqorapp.domain.model.PetFact
+import com.example.qamqorapp.domain.model.PetFactCategory
 import com.example.qamqorapp.domain.model.Post
 import com.example.qamqorapp.domain.model.PostStatus
 import com.example.qamqorapp.domain.model.Species
@@ -46,7 +48,7 @@ private val samplePosts = listOf(
         address = "Satpayev St.",
         marks = "Red collar",
         description = "Spooked by the fireworks and ran out of our yard. Calm and answers to his name.",
-        emoji = "🐕",
+        photoUri = Seed.PHOTO_REX,
         phone = "+7 707 000 00 00",
         author = "Aigerim K.",
         isFavorite = true,
@@ -62,7 +64,7 @@ private val samplePosts = listOf(
         address = "52 Abay Ave.",
         marks = "White spot on forehead",
         description = "Friendly ginger cat sitting near the entrance for three days.",
-        emoji = "🐈",
+        photoUri = Seed.PHOTO_GINGER_CAT,
         phone = "+7 700 111 22 33",
         author = "Dauren S.",
         isFavorite = false,
@@ -77,7 +79,7 @@ private val samplePosts = listOf(
         address = "Dos shelter",
         marks = "Grey tabby coat",
         description = "Litter-trained, calm and vaccinated. Looking for a warm home.",
-        emoji = "🐾",
+        photoUri = Seed.PHOTO_MURKA,
         phone = "+7 707 000 00 00",
         author = "Madina Zh.",
         isFavorite = true,
@@ -107,9 +109,7 @@ fun Screen02FeedLight() {
         FeedScreen(
             uiState = FeedUiState(posts = samplePosts, activeCount = 6, isLoading = false),
             onQueryChange = {},
-            onStatusSelected = {},
-            onSpeciesClick = {},
-            onDistrictSelected = {},
+            onApplyFilters = {},
             onClearFilters = {},
             onFavouriteClick = {},
             onRetry = {},
@@ -127,9 +127,7 @@ fun Screen03FeedDark() {
         FeedScreen(
             uiState = FeedUiState(posts = samplePosts, activeCount = 6, isLoading = false),
             onQueryChange = {},
-            onStatusSelected = {},
-            onSpeciesClick = {},
-            onDistrictSelected = {},
+            onApplyFilters = {},
             onClearFilters = {},
             onFavouriteClick = {},
             onRetry = {},
@@ -164,7 +162,7 @@ fun Screen05CreateLight() {
             uiState = CreateUiState(
                 status = PostStatus.LOST,
                 species = Species.DOG,
-                emoji = "🐕",
+                photoUri = Seed.PHOTO_REX,
                 name = "Rex, shepherd mix",
                 breed = "Shepherd mix",
                 district = District.ALMALINSKY,
@@ -174,7 +172,9 @@ fun Screen05CreateLight() {
             onBack = {},
             onStatusSelect = {},
             onSpeciesSelect = {},
-            onEmojiSelect = {},
+            onPickPhoto = {},
+            onTakePhoto = {},
+            onRemovePhoto = {},
             onNameChange = {},
             onBreedChange = {},
             onDistrictSelect = {},
@@ -193,9 +193,9 @@ fun Screen06FactsDark() {
         PetFactsScreen(
             uiState = PetFactsUiState.Success(
                 facts = listOf(
-                    PetFact(1, "Cats sleep 12 to 16 hours a day to conserve energy.", "🐱"),
-                    PetFact(2, "A dog's nose print is as unique as a human fingerprint.", "🐶"),
-                    PetFact(3, "Purring can vibrate at a frequency that helps cats heal.", "🐱"),
+                    PetFact(1, "Cats sleep 12 to 16 hours a day to conserve energy.", PetFactCategory.CAT),
+                    PetFact(2, "A dog's nose print is as unique as a human fingerprint.", PetFactCategory.DOG),
+                    PetFact(3, "Purring can vibrate at a frequency that helps cats heal.", PetFactCategory.CAT),
                 ),
                 isFromCache = true,
             ),
@@ -216,12 +216,12 @@ fun Screen07ProfileDark() {
                 isLoading = false,
                 themeMode = ThemeMode.DARK,
                 language = "en",
-                simulateError = false,
                 myPosts = MyPostsUiState.Success(listOf(samplePosts.first())),
             ),
             onOpenPost = {},
             onEditPost = {},
             onSignOut = {},
+            onPickPhoto = {},
             onTakePhoto = {},
             onRemovePhoto = {},
             onSaveProfile = { _, _ -> },
@@ -230,7 +230,6 @@ fun Screen07ProfileDark() {
             onRetryPosts = {},
             onSetTheme = {},
             onSetLanguage = {},
-            onToggleSimulateError = {},
         )
     }
 }
@@ -259,8 +258,6 @@ private fun SettingsScreenshot(dark: Boolean, language: String) {
                 onThemeMode = {},
                 language = language,
                 onLanguage = {},
-                simulateError = false,
-                onSimulateError = {},
             )
         }
     }

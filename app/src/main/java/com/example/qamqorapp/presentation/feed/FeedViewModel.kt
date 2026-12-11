@@ -33,8 +33,11 @@ data class FeedFilters(
     val species: Species? = null,
     val district: District? = null,
 ) {
+    val activeCount: Int
+        get() = listOfNotNull(status, species, district).size
+
     val isActive: Boolean
-        get() = status != null || species != null || district != null
+        get() = activeCount > 0
 }
 
 data class FeedUiState(
@@ -61,6 +64,7 @@ class FeedViewModel(
     private val _uiState = MutableStateFlow(FeedUiState())
     val uiState: StateFlow<FeedUiState> = _uiState.asStateFlow()
     private val retryTrigger = MutableStateFlow(0)
+    private var hasLoadedOnce = false
 
     init {
         Log.d(TAG, "init")
@@ -69,11 +73,18 @@ class FeedViewModel(
     }
 
     private fun observeFeed() {
-        combine(
-            _uiState.map { FeedRequest(it.query, it.filters) }.distinctUntilChanged(),
-            retryTrigger,
-        ) { request, retry -> request to retry }
+        val debouncedQuery = _uiState
+            .map { it.query }
+            .distinctUntilChanged()
             .debounce(SEARCH_DEBOUNCE_MS)
+
+        val filtersFlow = _uiState
+            .map { it.filters }
+            .distinctUntilChanged()
+
+        combine(debouncedQuery, filtersFlow, retryTrigger) { query, filters, retry ->
+            FeedRequest(query, filters) to retry
+        }
             .flatMapLatest { (request, _) -> loadFeed(request) }
             .onEach(::render)
             .launchIn(viewModelScope)
@@ -87,7 +98,9 @@ class FeedViewModel(
             query = request.query,
         )
             .map<List<Post>, FeedResult> { FeedResult.Content(it) }
-            .onStart { emit(FeedResult.Loading) }
+            .onStart {
+                if (!hasLoadedOnce) emit(FeedResult.Loading)
+            }
             .catch { emit(FeedResult.Error(it.message.orEmpty())) }
 
     private fun render(result: FeedResult) {
@@ -96,11 +109,15 @@ class FeedViewModel(
                 FeedResult.Loading ->
                     current.copy(isLoading = true, errorMessage = null)
 
-                is FeedResult.Content ->
+                is FeedResult.Content -> {
+                    hasLoadedOnce = true
                     current.copy(posts = result.posts, isLoading = false, errorMessage = null)
+                }
 
-                is FeedResult.Error ->
+                is FeedResult.Error -> {
+                    hasLoadedOnce = true
                     current.copy(isLoading = false, errorMessage = result.message)
+                }
             }
         }
     }
@@ -114,11 +131,15 @@ class FeedViewModel(
 
     fun onQueryChange(value: String) = _uiState.update { it.copy(query = value) }
 
+    fun applyFilters(filters: FeedFilters) = _uiState.update { it.copy(filters = filters) }
+
     fun selectStatus(status: PostStatus?) = updateFilters { copy(status = status) }
 
     fun toggleSpecies(species: Species) = updateFilters {
         copy(species = if (species == this.species) null else species)
     }
+
+    fun clearSpecies() = updateFilters { copy(species = null) }
 
     fun selectDistrict(district: District?) = updateFilters { copy(district = district) }
 
@@ -129,6 +150,7 @@ class FeedViewModel(
     }
 
     fun onRetry() {
+        hasLoadedOnce = false
         retryTrigger.update { it + 1 }
     }
 
@@ -149,6 +171,6 @@ class FeedViewModel(
 
     companion object {
         private const val TAG = "FeedViewModel"
-        private const val SEARCH_DEBOUNCE_MS = 300L
+        private const val SEARCH_DEBOUNCE_MS = 120L
     }
 }

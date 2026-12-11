@@ -17,7 +17,7 @@ data class CloudPostDto(
     val address: String = "",
     val marks: String = "",
     val description: String = "",
-    val emoji: String = "🐾",
+    val emoji: String = "dog",
     val phone: String = "",
     val author: String = "",
     val resolved: Boolean = false,

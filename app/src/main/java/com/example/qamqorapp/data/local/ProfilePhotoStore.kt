@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import java.io.InputStream
+
 class ProfilePhotoStore(
     private val dir: File,
     private val authority: String,
@@ -15,21 +17,44 @@ class ProfilePhotoStore(
     private val tmp = File(dir, "avatar_tmp.jpg")
     private val staging = File(dir, "avatar_new.jpg")
 
-    private val _version = MutableStateFlow(if (avatar.exists()) avatar.lastModified() else 0L)
+    private val _version = MutableStateFlow(if (avatar.isFile) avatar.lastModified() else 0L)
     val version: StateFlow<Long> = _version.asStateFlow()
 
     fun newCaptureUri(context: Context): Uri {
         dir.mkdirs()
         tmp.delete()
+        tmp.createNewFile()
         return FileProvider.getUriForFile(context, authority, tmp)
     }
-    fun commitCapture(): Boolean {
-        if (!tmp.exists() || tmp.length() == 0L) {
+
+    fun saveFromStream(input: InputStream): Boolean {
+        dir.mkdirs()
+        tmp.delete()
+        val copied = runCatching {
+            tmp.outputStream().use { out -> input.copyTo(out) }
+        }.isSuccess
+        if (!copied) {
             tmp.delete()
             return false
         }
-        val moved = tmp.renameTo(avatar) || runCatching {
+        return commitCapture()
+    }
+
+    fun commitCapture(): Boolean {
+        if (!tmp.isFile || tmp.length() == 0L) {
+            tmp.delete()
+            return false
+        }
+        if (avatar.isDirectory) {
+            staging.delete()
+            tmp.delete()
+            return false
+        }
+        val moved = runCatching {
             tmp.copyTo(staging, overwrite = true)
+            if (avatar.isFile) {
+                avatar.delete()
+            }
             check(staging.renameTo(avatar))
         }.isSuccess
         staging.delete()
@@ -42,10 +67,11 @@ class ProfilePhotoStore(
         tmp.delete()
     }
 
-    fun photoFile(): File? = avatar.takeIf { it.exists() }
+    fun photoFile(): File? = avatar.takeIf { it.isFile && it.length() > 0L }
 
     fun delete() {
         tmp.delete()
+        staging.delete()
         avatar.delete()
         _version.value = 0L
     }

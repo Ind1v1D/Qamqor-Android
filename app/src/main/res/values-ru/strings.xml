@@ -18,13 +18,24 @@
     <string name="tab_facts">Факты</string>
     <string name="tab_profile">Профиль</string>
 
-    <!-- Pet facts loaded from the API -->
+    <!-- Pet facts -->
     <string name="facts_title">Факты о питомцах</string>
-    <string name="facts_subtitle">Кошки и собаки</string>
+    <string name="facts_subtitle">Интересные факты о кошках и собаках</string>
     <string name="facts_cached_banner">Офлайн-режим · показаны сохранённые факты</string>
     <string name="facts_empty_title">Пока нет фактов</string>
     <string name="facts_empty_body">Нажмите «Повторить», чтобы загрузить факты о питомцах.</string>
     <string name="facts_offline_error">Нет подключения к интернету. Проверьте сеть и попробуйте снова.</string>
+    <string name="facts_spotlight_badge">Знаете ли вы?</string>
+    <string name="facts_next">Следующий факт</string>
+    <string name="facts_shuffle">Случайный</string>
+    <string name="facts_share">Поделиться</string>
+    <string name="facts_share_chooser">Поделиться фактом</string>
+    <string name="facts_all_section">Все факты</string>
+    <string name="facts_filter_all">Все</string>
+    <string name="facts_cat_label">Кошки</string>
+    <string name="facts_dog_label">Собаки</string>
+    <string name="facts_cat_singular">О кошках</string>
+    <string name="facts_dog_singular">О собаках</string>
 
     <!-- First-run login -->
     <string name="setup_title">Добро пожаловать в Qamqor</string>
@@ -40,7 +51,7 @@
     <string name="login_password">Пароль</string>
     <string name="login_password_hint">Ваш пароль</string>
 
-    <!-- Feed -->
+    <!-- Feed & Filters -->
     <string name="feed_city">Алматы</string>
     <string name="feed_brand">Qamqor</string>
     <string name="feed_subtitle">%1$s · %2$s</string>
@@ -51,12 +62,23 @@
     <string name="chip_dogs">Собаки</string>
     <string name="chip_cats">Кошки</string>
     <string name="chip_other">Другие</string>
-    <string name="feed_empty_title">Пока пусто</string>
-    <string name="feed_empty_body">Под эти фильтры ничего не подходит. Попробуйте убрать фильтр или нажмите +, чтобы добавить первое объявление.</string>
+    <string name="species_dog">Собака</string>
+    <string name="species_cat">Кошка</string>
+    <string name="species_other">Питомец</string>
+    <string name="feed_empty_title">Ничего не найдено</string>
+    <string name="feed_empty_body">По вашему запросу и фильтрам объявлений нет. Попробуйте сбросить фильтры или нажмите +.</string>
     <string name="feed_retry">Сбросить фильтры</string>
-    <string name="feed_search_hint">Поиск по имени или породе</string>
+    <string name="feed_search_hint">Поиск по кличке, породе или адресу</string>
     <string name="cd_create_post">Создать объявление</string>
     <string name="cd_clear_search">Очистить поиск</string>
+    <string name="cd_open_filters">Открыть фильтры</string>
+    <string name="filters_title">Фильтры</string>
+    <string name="filters_status">Статус</string>
+    <string name="filters_species">Питомец</string>
+    <string name="filters_district">Район</string>
+    <string name="filters_all_districts">Любой район</string>
+    <string name="filters_reset">Сбросить</string>
+    <string name="filters_apply">Применить</string>
 
     <!-- Post card / status -->
     <string name="status_lost">Потерян</string>
@@ -65,7 +87,7 @@
     <string name="status_solved">Решено</string>
     <string name="cd_bookmark">Добавить в избранное</string>
     <string name="cd_remove_bookmark">Убрать из избранного</string>
-    <string name="cd_post_emoji">Иллюстрация объявления</string>
+    <string name="cd_post_photo">Фото питомца</string>
 
     <!-- Detail -->
     <string name="detail_back">Назад</string>
@@ -85,7 +107,9 @@
     <string name="create_title">Новый пост</string>
     <string name="edit_title">Редактировать пост</string>
     <string name="edit_post">Редактировать пост</string>
-    <string name="create_emoji_hint">Выберите эмодзи</string>
+    <string name="create_photo_label">Фото питомца</string>
+    <string name="create_photo_add">Добавить фото</string>
+    <string name="create_photo_hint">Выберите из галереи или сделайте снимок</string>
     <string name="create_name">Кличка / краткое описание</string>
     <string name="create_name_hint">Рекс, метис овчарки</string>
     <string name="create_breed_hint">Метис овчарки</string>
@@ -110,7 +134,7 @@
     <!-- Favorites -->
     <string name="favorites_title">Избранное</string>
     <string name="favorites_empty_title">Здесь пока пусто</string>
-    <string name="favorites_empty_body">Нажмите ☆ на карточке в ленте — объявление появится здесь.</string>
+    <string name="favorites_empty_body">Нажмите на значок звезды на карточке в ленте — объявление появится здесь.</string>
 
     <!-- Profile -->
     <string name="profile_title">Профиль</string>
@@ -122,6 +146,9 @@
     <string name="profile_no_posts">Вы ещё ничего не публиковали.</string>
     <string name="profile_mark_solved">Отметить решённым</string>
     <string name="profile_mark_active">Снова активно</string>
+    <string name="profile_action_edit">Изменить</string>
+    <string name="profile_action_solve">Решено</string>
+    <string name="profile_action_reopen">Открыть</string>
     <string name="profile_delete">Удалить пост</string>
     <string name="profile_delete_confirm">Удалить это объявление? Отменить действие нельзя.</string>
     <string name="profile_signout">Выйти</string>
@@ -231,19 +258,22 @@
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
     <string name="settings_language">Язык</string>
-    <string name="lang_en">EN</string>
-    <string name="lang_ru">RU</string>
-    <string name="settings_debug">Демо: имитация ошибки</string>
-    <string name="debug_on">Вкл</string>
-    <string name="debug_off">Выкл</string>
+    <string name="lang_en">Английский</string>
+    <string name="lang_ru">Русский</string>
 
-    <!-- Profile photo -->
+    <!-- Profile photo & media picker -->
+    <string name="photo_choose_title">Фото профиля</string>
+    <string name="photo_gallery">Выбрать из галереи</string>
+    <string name="photo_gallery_short">Галерея</string>
+    <string name="photo_camera_short">Камера</string>
     <string name="photo_take">Сделать фото</string>
     <string name="photo_change">Изменить фото</string>
+    <string name="photo_add">Добавить фото</string>
     <string name="photo_remove">Удалить фото</string>
-    <string name="photo_avatar_description">Фото профиля. Нажмите, чтобы сделать новое</string>
+    <string name="photo_save_error">Не удалось загрузить фото. Попробуйте другое.</string>
+    <string name="photo_avatar_description">Фото профиля. Нажмите, чтобы изменить</string>
     <string name="photo_rationale_title">Доступ к камере</string>
-    <string name="photo_rationale_body">Камера нужна только для того, чтобы сделать фото профиля. Фото хранится на этом устройстве.</string>
+    <string name="photo_rationale_body">Камера нужна только для съёмки фото. Снимки хранятся на этом устройстве.</string>
     <string name="photo_allow">Разрешить</string>
     <string name="photo_denied_title">Камера заблокирована</string>
     <string name="photo_denied_body">Доступ к камере запрещён. Его можно включить в настройках приложения.</string>

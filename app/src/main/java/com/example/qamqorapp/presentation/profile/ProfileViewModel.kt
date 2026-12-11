@@ -1,6 +1,7 @@
 package com.example.qamqorapp.presentation.profile
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
@@ -48,7 +49,6 @@ data class ProfileUiState(
     val photo: ImageBitmap? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val language: String = "en",
-    val simulateError: Boolean = false,
     val myPosts: MyPostsUiState = MyPostsUiState.Loading,
     val actionError: CloudError? = null,
 )
@@ -71,7 +71,17 @@ class ProfileViewModel(
 
     private val myPostsFlow = postsRetryTrigger.flatMapLatest {
         cloudPosts.myPosts()
-            .map<List<Post>, MyPostsUiState> { MyPostsUiState.Success(it) }
+            .map<List<Post>, MyPostsUiState> { posts ->
+                val enriched = posts.map { post ->
+                    if (post.photoUri.isNotBlank() || post.cloudId.isNullOrBlank()) {
+                        post
+                    } else {
+                        val localPhoto = localPosts.findByCloudId(post.cloudId)?.photoUri.orEmpty()
+                        if (localPhoto.isNotBlank()) post.copy(photoUri = localPhoto) else post
+                    }
+                }
+                MyPostsUiState.Success(enriched)
+            }
             .onStart { emit(MyPostsUiState.Loading) }
             .catch { emit(MyPostsUiState.Error(it.toCloudError())) }
     }
@@ -79,8 +89,7 @@ class ProfileViewModel(
     private val settingsFlow = combine(
         settings.themeMode,
         settings.language,
-        localPosts.shouldFail,
-    ) { theme, lang, simulate -> Triple(theme, lang, simulate) }
+    ) { theme, lang -> theme to lang }
 
     private val profileSummaryFlow = combine(
         localPosts.profile(),
@@ -102,7 +111,6 @@ class ProfileViewModel(
                 photo = summary.third,
                 themeMode = prefs.first,
                 language = prefs.second,
-                simulateError = prefs.third,
                 myPosts = myPosts,
                 actionError = err,
             )
@@ -132,10 +140,6 @@ class ProfileViewModel(
         localPosts.reseedDemo(tag)
     }
 
-    fun setSimulateError(value: Boolean) {
-        localPosts.setSimulateError(value)
-    }
-
     fun retryMyPosts() {
         postsRetryTrigger.update { it + 1 }
     }
@@ -162,9 +166,29 @@ class ProfileViewModel(
         settings.setAskedCameraBefore(true)
     }
 
-    fun onPhotoCaptured(success: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            if (success) photoStore.commitCapture() else photoStore.discardCapture()
+    fun onPhotoCaptured(success: Boolean, onFailed: () -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = withContext(ioDispatcher) {
+                if (success) photoStore.commitCapture() else {
+                    photoStore.discardCapture()
+                    true
+                }
+            }
+            if (!ok) onFailed()
+        }
+    }
+
+    fun onPhotoPicked(context: Context, uri: Uri?, onFailed: () -> Unit = {}) {
+        if (uri == null) return
+        viewModelScope.launch {
+            val saved = withContext(ioDispatcher) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        photoStore.saveFromStream(stream)
+                    } ?: false
+                }.getOrDefault(false)
+            }
+            if (!saved) onFailed()
         }
     }
 

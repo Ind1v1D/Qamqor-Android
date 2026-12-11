@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
@@ -20,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,11 +48,14 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,24 +69,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.qamqorapp.R
 import com.example.qamqorapp.domain.model.Post
 import com.example.qamqorapp.domain.model.ThemeMode
-import com.example.qamqorapp.presentation.components.EmojiThumb
 import com.example.qamqorapp.presentation.components.EmptyState
 import com.example.qamqorapp.presentation.components.ErrorState
+import com.example.qamqorapp.presentation.components.PostPhoto
 import com.example.qamqorapp.presentation.components.QamqorTopBar
 import com.example.qamqorapp.presentation.components.ResolvedTag
 import com.example.qamqorapp.presentation.components.SelectableChip
@@ -113,6 +123,7 @@ fun ProfileRoute(
     val scope = rememberCoroutineScope()
 
     val noCameraMsg = stringResource(R.string.photo_no_camera)
+    val photoSaveErrorMsg = stringResource(R.string.photo_save_error)
     val profileSavedMsg = stringResource(R.string.snackbar_profile_saved)
     val postDeletedMsg = stringResource(R.string.snackbar_post_deleted)
     val postSolvedMsg = stringResource(R.string.snackbar_post_solved)
@@ -127,8 +138,18 @@ fun ProfileRoute(
         }
     }
 
+    val pickVisualMedia = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        viewModel.onPhotoPicked(context, uri) {
+            onShowMessage(photoSaveErrorMsg)
+        }
+    }
+
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        viewModel.onPhotoCaptured(success)
+        viewModel.onPhotoCaptured(success) {
+            onShowMessage(photoSaveErrorMsg)
+        }
     }
     val launchCamera: () -> Unit = {
         scope.launch {
@@ -175,12 +196,16 @@ fun ProfileRoute(
             }
         }
     }
+    val onPickFromGallery: () -> Unit = {
+        pickVisualMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
 
     ProfileScreen(
         uiState = state,
         onOpenPost = onOpenPost,
         onEditPost = onEditPost,
         onSignOut = onSignOut,
+        onPickPhoto = onPickFromGallery,
         onTakePhoto = onTakePhoto,
         onRemovePhoto = viewModel::removePhoto,
         onSaveProfile = { name, phone ->
@@ -198,7 +223,6 @@ fun ProfileRoute(
         onRetryPosts = viewModel::retryMyPosts,
         onSetTheme = viewModel::setTheme,
         onSetLanguage = viewModel::setLanguage,
-        onToggleSimulateError = viewModel::setSimulateError,
         modifier = modifier,
     )
 
@@ -254,12 +278,14 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     uiState: ProfileUiState,
     onOpenPost: (String) -> Unit,
     onEditPost: (String) -> Unit,
     onSignOut: () -> Unit,
+    onPickPhoto: () -> Unit,
     onTakePhoto: () -> Unit,
     onRemovePhoto: () -> Unit,
     onSaveProfile: (String, String) -> Unit,
@@ -268,18 +294,25 @@ fun ProfileScreen(
     onRetryPosts: () -> Unit,
     onSetTheme: (ThemeMode) -> Unit,
     onSetLanguage: (String) -> Unit,
-    onToggleSimulateError: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalQamqorColors.current
 
     var showEdit by rememberSaveable { mutableStateOf(false) }
+    var showPhotoSheet by rememberSaveable { mutableStateOf(false) }
     var showSignOut by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val photoDescription = stringResource(R.string.photo_avatar_description)
     val cloudPosts = (uiState.myPosts as? MyPostsUiState.Success)?.posts.orEmpty()
     val pendingDeletePost = cloudPosts.firstOrNull { it.cloudId == pendingDeleteId }
+    val initials = uiState.profile?.name
+        ?.trim()
+        ?.split(Regex("\\s+"))
+        ?.filter { it.isNotBlank() }
+        ?.take(2)
+        ?.joinToString("") { it.first().uppercase() }
+        .orEmpty()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -293,57 +326,100 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "header") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(colors.panel)
-                        .padding(top = 20.dp, bottom = 14.dp)
+                        .padding(top = 24.dp, bottom = 16.dp)
                         .padding(horizontal = Dimens.ContentPadding.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(Dimens.ProfileAvatar.dp)
-                            .clip(CircleShape)
-                            .background(colors.amberSoft)
-                            .clickable(onClick = onTakePhoto)
+                            .size(96.dp)
+                            .clickable { showPhotoSheet = true }
                             .semantics { contentDescription = photoDescription },
                         contentAlignment = Alignment.Center,
                     ) {
-                        val photo = uiState.photo
-                        if (photo != null) {
-                            Image(
-                                bitmap = photo,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(colors.amberSoft, colors.dangerSoft),
+                                    ),
+                                )
+                                .border(
+                                    width = 2.5.dp,
+                                    color = colors.pine.copy(alpha = 0.35f),
+                                    shape = CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val photo = uiState.photo
+                            if (photo != null) {
+                                Image(
+                                    bitmap = photo,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else if (initials.isNotEmpty()) {
+                                Text(
+                                    text = initials,
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontSize = 30.sp,
+                                    ),
+                                    color = if (colors.isDark) colors.amber else colors.pine,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Person,
+                                    contentDescription = null,
+                                    tint = colors.adoptInk,
+                                    modifier = Modifier.size(40.dp),
+                                )
+                            }
+                        }
+
+                        // Camera edit badge
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(colors.pine)
+                                .border(2.dp, colors.panel, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Icon(
-                                imageVector = Icons.Filled.Person,
+                                painter = painterResource(id = R.drawable.ic_camera),
                                 contentDescription = null,
-                                tint = colors.adoptInk,
-                                modifier = Modifier.size(32.dp),
+                                tint = Color.White,
+                                modifier = Modifier.size(15.dp),
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = uiState.profile?.name ?: "—",
-                        style = MaterialTheme.typography.titleSmall,
+                        text = uiState.profile?.name?.ifBlank { "—" } ?: "—",
+                        style = MaterialTheme.typography.titleLarge,
                         color = colors.ink,
                     )
                     Text(
                         text = uiState.profile?.phone?.ifBlank { "—" } ?: "—",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.inkSoft,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     ) {
                         val linkColor = if (colors.isDark) colors.amber else colors.pine
                         TextButton(
@@ -357,28 +433,16 @@ fun ProfileScreen(
                             )
                         }
                         TextButton(
-                            onClick = onTakePhoto,
+                            onClick = { showPhotoSheet = true },
                             modifier = Modifier.defaultMinSize(minHeight = Dimens.TouchTarget.dp),
                         ) {
                             Text(
                                 text = stringResource(
-                                    if (uiState.photo != null) R.string.photo_change else R.string.photo_take,
+                                    if (uiState.photo != null) R.string.photo_change else R.string.photo_add,
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = linkColor,
                             )
-                        }
-                        if (uiState.photo != null) {
-                            TextButton(
-                                onClick = onRemovePhoto,
-                                modifier = Modifier.defaultMinSize(minHeight = Dimens.TouchTarget.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.photo_remove),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colors.inkSoft,
-                                )
-                            }
                         }
                     }
 
@@ -386,8 +450,10 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(Dimens.StatsRow.dp)
-                            .padding(vertical = 8.dp)
-                            .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.bg)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         StatCell(
@@ -417,8 +483,6 @@ fun ProfileScreen(
                     onThemeMode = onSetTheme,
                     language = uiState.language,
                     onLanguage = onSetLanguage,
-                    simulateError = uiState.simulateError,
-                    onSimulateError = onToggleSimulateError,
                     modifier = Modifier.padding(horizontal = Dimens.ContentPadding.dp),
                 )
             }
@@ -523,6 +587,25 @@ fun ProfileScreen(
         }
     }
 
+    if (showPhotoSheet) {
+        PhotoSourceSheet(
+            hasPhoto = uiState.photo != null,
+            onPickFromGallery = {
+                showPhotoSheet = false
+                onPickPhoto()
+            },
+            onTakePhoto = {
+                showPhotoSheet = false
+                onTakePhoto()
+            },
+            onRemovePhoto = {
+                showPhotoSheet = false
+                onRemovePhoto()
+            },
+            onDismiss = { showPhotoSheet = false },
+        )
+    }
+
     if (showEdit) {
         EditProfileDialog(
             initialName = uiState.profile?.name.orEmpty(),
@@ -563,6 +646,114 @@ fun ProfileScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PhotoSourceSheet(
+    hasPhoto: Boolean,
+    onPickFromGallery: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalQamqorColors.current
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = colors.panel,
+        contentColor = colors.ink,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = Dimens.ContentPadding.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.photo_choose_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.ink,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+
+            PhotoSheetRow(
+                iconRes = R.drawable.ic_gallery,
+                label = stringResource(R.string.photo_gallery),
+                tint = colors.pine,
+                onClick = onPickFromGallery,
+            )
+
+            PhotoSheetRow(
+                iconRes = R.drawable.ic_camera,
+                label = stringResource(R.string.photo_take),
+                tint = colors.pine,
+                onClick = onTakePhoto,
+            )
+
+            if (hasPhoto) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.dangerSoft.copy(alpha = 0.55f))
+                        .clickable(onClick = onRemovePhoto)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = colors.lostInk,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.photo_remove),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.lostInk,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoSheetRow(
+    iconRes: Int,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val colors = LocalQamqorColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.bg)
+            .border(1.dp, colors.line, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.ink,
+        )
+    }
+}
+
 @Composable
 private fun StatCell(value: Int, label: String, modifier: Modifier = Modifier) {
     val colors = LocalQamqorColors.current
@@ -573,7 +764,7 @@ private fun StatCell(value: Int, label: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = value.toString(),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = colors.ink,
         )
         Text(
@@ -612,107 +803,139 @@ private fun MyPostRow(
     val timeLabel = RelativeTime.format(context, post.createdAt)
     val metaLine = if (timeLabel.isEmpty()) districtLabel else "$districtLabel · $timeLabel"
 
-    val alpha = if (post.isResolved) 0.55f else 1f
+    val alpha = if (post.isResolved) 0.58f else 1f
+    val shape = RoundedCornerShape(16.dp)
 
-    Row(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.panel)
-            .border(1.dp, colors.line, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
             .animateContentSize()
-            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .clip(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = colors.panel,
+        border = BorderStroke(1.dp, colors.line),
     ) {
-        Box(modifier = Modifier.alpha(alpha)) {
-            EmojiThumb(post, size = 44)
-        }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PostPhoto(
+                    photoUri = post.photoUri,
+                    species = post.species,
+                    status = post.status,
+                    placeholderIconSize = 28.dp,
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .alpha(alpha),
+                )
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .alpha(alpha),
-        ) {
-            if (post.isResolved) ResolvedTag() else StatusTag(post.status)
-            Text(
-                text = post.name,
-                style = MaterialTheme.typography.titleSmall,
-                color = colors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = metaLine,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.inkSoft,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .alpha(alpha),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (post.isResolved) ResolvedTag() else StatusTag(post.status)
+                    Text(
+                        text = post.name,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = colors.ink,
+                    )
+                    Text(
+                        text = metaLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSoft,
+                    )
+                }
+            }
 
-        RowActionButton(
-            icon = Icons.Filled.Edit,
-            tint = colors.inkSoft,
-            onClick = onEdit,
-            contentDescription = stringResource(R.string.edit_post),
-        )
-        RowActionButton(
-            icon = if (post.isResolved) Icons.Filled.Refresh else Icons.Filled.Check,
-            tint = if (post.isResolved) colors.inkSoft else colors.pine,
-            onClick = onToggleResolved,
-            contentDescription = stringResource(
-                if (post.isResolved) R.string.profile_mark_active else R.string.profile_mark_solved,
-            ),
-        )
-        RowActionButton(
-            icon = Icons.Filled.Delete,
-            tint = colors.lostInk,
-            onClick = onDelete,
-            contentDescription = stringResource(R.string.profile_delete),
-        )
+            HorizontalDivider(color = colors.line.copy(alpha = 0.7f))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                RowActionPill(
+                    icon = Icons.Filled.Edit,
+                    label = stringResource(R.string.profile_action_edit),
+                    tint = colors.inkSoft,
+                    onClick = onEdit,
+                    modifier = Modifier.weight(1f),
+                )
+                RowActionPill(
+                    icon = if (post.isResolved) Icons.Filled.Refresh else Icons.Filled.Check,
+                    label = stringResource(
+                        if (post.isResolved) R.string.profile_action_reopen else R.string.profile_action_solve,
+                    ),
+                    tint = if (post.isResolved) colors.inkSoft else if (colors.isDark) colors.amber else colors.pine,
+                    onClick = onToggleResolved,
+                    modifier = Modifier.weight(1f),
+                )
+                RowActionPill(
+                    icon = Icons.Filled.Delete,
+                    label = stringResource(R.string.delete),
+                    tint = colors.lostInk,
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun RowActionButton(
+private fun RowActionPill(
     icon: ImageVector,
+    label: String,
     tint: Color,
     onClick: () -> Unit,
-    contentDescription: String,
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalQamqorColors.current
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.size(Dimens.TouchTarget.dp),
+    Row(
+        modifier = modifier
+            .defaultMinSize(minHeight = 36.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.bg)
-                .border(1.dp, colors.line, RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(16.dp),
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(15.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSection(
     themeMode: ThemeMode,
     onThemeMode: (ThemeMode) -> Unit,
     language: String,
     onLanguage: (String) -> Unit,
-    simulateError: Boolean,
-    onSimulateError: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalQamqorColors.current
@@ -720,9 +943,9 @@ fun SettingsSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(colors.panel)
-            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+            .border(1.dp, colors.line, RoundedCornerShape(16.dp))
             .padding(Dimens.ContentPadding.dp),
     ) {
         Text(
@@ -730,7 +953,7 @@ fun SettingsSection(
             style = MaterialTheme.typography.labelSmall,
             color = colors.inkSoft,
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         SettingsRow(
             title = stringResource(R.string.settings_appearance),
@@ -752,7 +975,7 @@ fun SettingsSection(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         SettingsRow(
             title = stringResource(R.string.settings_language),
@@ -768,26 +991,10 @@ fun SettingsSection(
                 onClick = { onLanguage("ru") },
             )
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        SettingsRow(
-            title = stringResource(R.string.settings_debug),
-        ) {
-            ThemeChip(
-                label = stringResource(R.string.debug_on),
-                selected = simulateError,
-                onClick = { onSimulateError(true) },
-            )
-            ThemeChip(
-                label = stringResource(R.string.debug_off),
-                selected = !simulateError,
-                onClick = { onSimulateError(false) },
-            )
-        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsRow(
     title: String,
@@ -797,14 +1004,13 @@ private fun SettingsRow(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             color = colors.ink,
         )
         Spacer(modifier = Modifier.height(8.dp))
         FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             content()
         }
@@ -816,10 +1022,4 @@ private fun ThemeChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-) {
-    SelectableChip(
-        label = label,
-        selected = selected,
-        onClick = onClick,
-    )
-}
+) = SelectableChip(label = label, selected = selected, onClick = onClick)

@@ -151,8 +151,6 @@ private class FakeCloudPosts(
 }
 
 private class StubLocalPosts : PostRepository {
-    override val shouldFail: StateFlow<Boolean> = MutableStateFlow(false)
-    override fun setSimulateError(value: Boolean) = Unit
     override fun feed(status: PostStatus?, species: Species?, district: District?, query: String): Flow<List<Post>> = flow { emit(emptyList()) }
     override fun favorites(): Flow<List<Post>> = flow { emit(emptyList()) }
     override fun post(id: Long): Flow<Post?> = flow { emit(null) }

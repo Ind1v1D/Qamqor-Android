@@ -79,4 +79,16 @@ class ProfilePhotoStoreTest {
         assertNull(store.photoFile())
         assertEquals(0L, store.version.value)
     }
+
+    @Test
+    fun saveFromStream_savesAndReplacesPhoto() {
+        val store = store()
+        assertTrue(store.saveFromStream("first-image".byteInputStream()))
+        assertEquals("first-image", store.photoFile()?.readText())
+        val firstVersion = store.version.value
+
+        assertTrue(store.saveFromStream("second-image".byteInputStream()))
+        assertEquals("second-image", store.photoFile()?.readText())
+        assertTrue(store.version.value > firstVersion)
+    }
 }

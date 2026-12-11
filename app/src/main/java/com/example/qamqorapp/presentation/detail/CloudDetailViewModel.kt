@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.qamqorapp.domain.model.Post
 import com.example.qamqorapp.domain.repository.CloudPostsRepository
+import com.example.qamqorapp.domain.repository.PostRepository
 import com.example.qamqorapp.domain.usecase.DeletePostUseCase
 import com.example.qamqorapp.presentation.toCloudError
 import com.example.qamqorapp.util.shortName
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 class CloudDetailViewModel(
     private val repository: CloudPostsRepository,
+    private val localPosts: PostRepository,
     private val deletePostUseCase: DeletePostUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -42,9 +44,16 @@ class CloudDetailViewModel(
                     if (post == null) {
                         DetailUiState(isLoading = false, missing = true)
                     } else {
+                        val localPhoto = if (post.photoUri.isBlank() && !post.cloudId.isNullOrBlank()) {
+                            localPosts.findByCloudId(post.cloudId)?.photoUri.orEmpty()
+                        } else {
+                            post.photoUri
+                        }
+                        val enriched = if (localPhoto.isNotBlank()) post.copy(photoUri = localPhoto) else post
+                        current = enriched
                         DetailUiState(
-                            post = post,
-                            author = shortName(post.author),
+                            post = enriched,
+                            author = shortName(enriched.author),
                             isLoading = false,
                         )
                     }

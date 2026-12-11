@@ -61,7 +61,7 @@ class FirestorePostsRepository(
             "address" to post.address,
             "marks" to post.marks,
             "description" to post.description,
-            "emoji" to post.emoji,
+            "emoji" to post.emoji.ifBlank { post.species.name.lowercase() },
             "phone" to post.phone,
             "author" to post.author,
         )

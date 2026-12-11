@@ -9,8 +9,6 @@ import com.example.qamqorapp.domain.repository.PostRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -40,14 +38,6 @@ private class FakePostRepository(
     var posts: List<Post> = emptyList(),
     var fail: Boolean = false,
 ) : PostRepository {
-    private val _shouldFail = MutableStateFlow(false)
-    override val shouldFail: StateFlow<Boolean> = _shouldFail
-
-    override fun setSimulateError(value: Boolean) {
-        fail = value
-        _shouldFail.value = value
-    }
-
     override fun feed(
         status: PostStatus?,
         species: Species?,
@@ -55,7 +45,14 @@ private class FakePostRepository(
         query: String,
     ): Flow<List<Post>> = flow {
         if (fail) throw IOException("Simulated network error")
-        emit(posts)
+        val q = query.trim()
+        val filtered = posts.filter { post ->
+            (status == null || post.status == status) &&
+                (species == null || post.species == species) &&
+                (district == null || post.district == district) &&
+                (q.isEmpty() || post.name.contains(q, ignoreCase = true) || post.breed.contains(q, ignoreCase = true))
+        }
+        emit(filtered)
     }
 
     override fun activeCount(): Flow<Int> = flow { emit(posts.size) }
@@ -84,7 +81,22 @@ class FeedViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val samplePost = Post(id = 1, name = "Rex", status = PostStatus.LOST, species = Species.DOG)
+    private val samplePost = Post(
+        id = 1,
+        name = "Рекс, метис овчарки",
+        breed = "Метис овчарки",
+        status = PostStatus.LOST,
+        species = Species.DOG,
+        district = District.ALMALINSKY,
+    )
+    private val catPost = Post(
+        id = 2,
+        name = "Мурка",
+        breed = "Беспородная",
+        status = PostStatus.ADOPT,
+        species = Species.CAT,
+        district = District.BOSTANDYK,
+    )
 
     @Test
     fun `starts in loading and then shows content`() = runTest {
@@ -132,14 +144,29 @@ class FeedViewModelTest {
     }
 
     @Test
-    fun `onQueryChange is kept in the state`() = runTest {
-        val viewModel = FeedViewModel(FakePostRepository(posts = listOf(samplePost)))
+    fun `onQueryChange filters case-insensitively including Cyrillic`() = runTest {
+        val viewModel = FeedViewModel(FakePostRepository(posts = listOf(samplePost, catPost)))
         advanceUntilIdle()
 
-        viewModel.onQueryChange("re")
+        viewModel.onQueryChange("рекс")
+        advanceUntilIdle()
 
-        assertEquals("re", viewModel.uiState.value.query)
+        assertEquals("рекс", viewModel.uiState.value.query)
         assertTrue(viewModel.uiState.value.isFiltered)
+        assertEquals(listOf(1L), viewModel.uiState.value.posts.map { it.id })
+    }
+
+    @Test
+    fun `applyFilters updates active count and narrows feed`() = runTest {
+        val viewModel = FeedViewModel(FakePostRepository(posts = listOf(samplePost, catPost)))
+        advanceUntilIdle()
+
+        val filters = FeedFilters(status = PostStatus.ADOPT, species = Species.CAT)
+        viewModel.applyFilters(filters)
+        advanceUntilIdle()
+
+        assertEquals(2, viewModel.uiState.value.filters.activeCount)
+        assertEquals(listOf(2L), viewModel.uiState.value.posts.map { it.id })
     }
 
     @Test

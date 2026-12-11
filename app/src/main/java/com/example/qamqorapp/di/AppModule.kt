@@ -3,6 +3,7 @@ package com.example.qamqorapp.di
 import androidx.room.Room
 import com.example.qamqorapp.data.local.AndroidPhotoDecoder
 import com.example.qamqorapp.data.local.PhotoDecoder
+import com.example.qamqorapp.data.local.PostPhotoStore
 import com.example.qamqorapp.data.local.ProfilePhotoStore
 import com.example.qamqorapp.data.local.QamqorDatabase
 import com.example.qamqorapp.data.repository.DataStoreSettingsRepository
@@ -43,7 +44,11 @@ val appModule = module {
 
     single {
         Room.databaseBuilder(androidContext(), QamqorDatabase::class.java, "qamqor.db")
-            .addMigrations(QamqorDatabase.MIGRATION_1_2, QamqorDatabase.MIGRATION_2_3)
+            .addMigrations(
+                QamqorDatabase.MIGRATION_1_2,
+                QamqorDatabase.MIGRATION_2_3,
+                QamqorDatabase.MIGRATION_3_4,
+            )
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
@@ -54,6 +59,12 @@ val appModule = module {
     single {
         ProfilePhotoStore(
             dir = File(androidContext().filesDir, "profile"),
+            authority = "${androidContext().packageName}.fileprovider",
+        )
+    }
+    single {
+        PostPhotoStore(
+            dir = File(androidContext().filesDir, "post_photos"),
             authority = "${androidContext().packageName}.fileprovider",
         )
     }
@@ -76,8 +87,8 @@ val appModule = module {
     viewModel { FavoritesViewModel(get(), get()) }
     viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SetupViewModel(get(), get()) }
-    viewModel { CreateViewModel(get(), get(), get(), get()) }
-    viewModel { CloudDetailViewModel(get(), get(), get()) }
+    viewModel { CreateViewModel(get(), get(), get(), get(), get()) }
+    viewModel { CloudDetailViewModel(get(), get(), get(), get()) }
     viewModel { DetailViewModel(get(), get(), get(), get()) }
     viewModel { AppShellViewModel(get(), get(), get(), get(), get()) }
 }

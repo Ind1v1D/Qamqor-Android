@@ -1,8 +1,14 @@
 package com.example.qamqorapp.presentation.create
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,31 +22,41 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.qamqorapp.R
 import com.example.qamqorapp.domain.model.District
@@ -48,6 +64,7 @@ import com.example.qamqorapp.domain.model.PostStatus
 import com.example.qamqorapp.domain.model.Species
 import com.example.qamqorapp.presentation.components.BackButton
 import com.example.qamqorapp.presentation.components.LoadingState
+import com.example.qamqorapp.presentation.components.PostPhoto
 import com.example.qamqorapp.presentation.components.QamqorField
 import com.example.qamqorapp.presentation.components.QamqorTopBar
 import com.example.qamqorapp.presentation.components.SelectableChip
@@ -56,16 +73,61 @@ import com.example.qamqorapp.presentation.components.labelRes
 import com.example.qamqorapp.presentation.components.speciesLabel
 import com.example.qamqorapp.presentation.theme.Dimens
 import com.example.qamqorapp.presentation.theme.LocalQamqorColors
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun CreateRoute(
     onBack: () -> Unit,
     onPublished: (isEdit: Boolean) -> Unit,
+    onShowMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<CreateViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val noCameraMsg = stringResource(R.string.photo_no_camera)
+
+    val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        viewModel.onPhotoPicked(context, uri)
+    }
+
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        viewModel.onPhotoCaptured(success)
+    }
+
+    val launchCamera: () -> Unit = {
+        scope.launch {
+            try {
+                takePicture.launch(viewModel.newCaptureUri(context))
+            } catch (_: ActivityNotFoundException) {
+                onShowMessage(noCameraMsg)
+            }
+        }
+    }
+
+    val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchCamera()
+    }
+
+    val onTakePhoto: () -> Unit = {
+        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            onShowMessage(noCameraMsg)
+        } else {
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                launchCamera()
+            } else {
+                requestCamera.launch(Manifest.permission.CAMERA)
+            }
+        }
+    }
+
+    val onPickFromGallery: () -> Unit = {
+        pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
 
     LaunchedEffect(state.published) {
         if (state.published) {
@@ -80,7 +142,9 @@ fun CreateRoute(
         onBack = onBack,
         onStatusSelect = viewModel::selectStatus,
         onSpeciesSelect = viewModel::selectSpecies,
-        onEmojiSelect = viewModel::selectEmoji,
+        onPickPhoto = onPickFromGallery,
+        onTakePhoto = onTakePhoto,
+        onRemovePhoto = viewModel::removePhoto,
         onNameChange = viewModel::onNameChange,
         onBreedChange = viewModel::onBreedChange,
         onDistrictSelect = viewModel::selectDistrict,
@@ -97,7 +161,9 @@ fun CreateScreen(
     onBack: () -> Unit,
     onStatusSelect: (PostStatus) -> Unit,
     onSpeciesSelect: (Species) -> Unit,
-    onEmojiSelect: (String) -> Unit,
+    onPickPhoto: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
     onNameChange: (String) -> Unit,
     onBreedChange: (String) -> Unit,
     onDistrictSelect: (District) -> Unit,
@@ -232,9 +298,13 @@ fun CreateScreen(
                 }
             }
 
-            EmojiPicker(
-                selected = uiState.emoji,
-                onSelect = onEmojiSelect,
+            PostPhotoPicker(
+                photoUri = uiState.photoUri,
+                species = uiState.species,
+                status = uiState.status,
+                onPickPhoto = onPickPhoto,
+                onTakePhoto = onTakePhoto,
+                onRemovePhoto = onRemovePhoto,
             )
 
             QamqorField(
@@ -284,54 +354,154 @@ fun CreateScreen(
 }
 
 @Composable
-private fun EmojiPicker(
-    selected: String,
-    onSelect: (String) -> Unit,
+private fun PostPhotoPicker(
+    photoUri: String,
+    species: Species,
+    status: PostStatus,
+    onPickPhoto: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalQamqorColors.current
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(Dimens.PhotoBox.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .dashedBorder(
-                color = colors.line,
-                width = 1.5.dp,
-                radius = 14.dp,
-            )
-            .padding(10.dp),
-        verticalArrangement = Arrangement.Center,
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = stringResource(R.string.create_emoji_hint),
+            text = stringResource(R.string.create_photo_label),
             style = MaterialTheme.typography.labelSmall,
             color = colors.inkSoft,
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            listOf("🐕", "🐈", "🐾", "🐦", "🐹", "🐢").forEach { emoji ->
-                val isSelected = emoji == selected
+
+        if (photoUri.isNotBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     modifier = Modifier
-                        .size(Dimens.TouchTarget.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) colors.amberSoft else colors.bg)
-                        .border(
-                            width = 1.dp,
-                            color = if (isSelected) colors.amber else colors.line,
-                            shape = RoundedCornerShape(12.dp),
-                        )
-                        .clickable { onSelect(emoji) },
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(RoundedCornerShape(14.dp)),
                 ) {
-                    Text(text = emoji, fontSize = 22.sp)
+                    PostPhoto(
+                        photoUri = photoUri,
+                        species = species,
+                        status = status,
+                        contentDescription = stringResource(R.string.cd_post_photo),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(onClick = onPickPhoto),
+                    )
+                    IconButton(
+                        onClick = onRemovePhoto,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.56f)),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.photo_remove),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
+                PhotoActionButtonsRow(
+                    onPickPhoto = onPickPhoto,
+                    onTakePhoto = onTakePhoto,
+                )
             }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.bg)
+                    .dashedBorder(
+                        color = colors.line,
+                        width = 1.5.dp,
+                        radius = 14.dp,
+                    )
+                    .padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.create_photo_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.inkSoft,
+                )
+                PhotoActionButtonsRow(
+                    onPickPhoto = onPickPhoto,
+                    onTakePhoto = onTakePhoto,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoActionButtonsRow(
+    onPickPhoto: () -> Unit,
+    onTakePhoto: () -> Unit,
+) {
+    val colors = LocalQamqorColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedButton(
+            onClick = onPickPhoto,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, colors.line),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = colors.panel,
+                contentColor = colors.ink,
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .height(44.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_gallery),
+                contentDescription = null,
+                tint = if (colors.isDark) colors.amber else colors.pine,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.photo_gallery_short),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
+        }
+        OutlinedButton(
+            onClick = onTakePhoto,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, colors.line),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = colors.panel,
+                contentColor = colors.ink,
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .height(44.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_camera),
+                contentDescription = null,
+                tint = if (colors.isDark) colors.amber else colors.pine,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.photo_camera_short),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
         }
     }
 }

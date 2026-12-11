@@ -211,6 +211,7 @@ private fun AppNavHost(
                         showMessage(if (isEdit) postUpdatedMsg else postPublishedMsg)
                         navController.popBackStack()
                     },
+                    onShowMessage = showMessage,
                 )
             }
 
@@ -224,6 +225,7 @@ private fun AppNavHost(
                         showMessage(if (isEdit) postUpdatedMsg else postPublishedMsg)
                         navController.popBackStack()
                     },
+                    onShowMessage = showMessage,
                 )
             }
 
