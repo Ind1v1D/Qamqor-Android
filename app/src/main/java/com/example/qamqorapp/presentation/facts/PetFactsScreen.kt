@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,6 +73,7 @@ import com.example.qamqorapp.presentation.components.EmptyState
 import com.example.qamqorapp.presentation.components.ErrorState
 import com.example.qamqorapp.presentation.components.LoadingState
 import com.example.qamqorapp.presentation.components.QamqorTopBar
+import com.example.qamqorapp.presentation.navigation.floatingBottomBarClearance
 import com.example.qamqorapp.presentation.theme.Dimens
 import com.example.qamqorapp.presentation.theme.LocalQamqorColors
 import org.koin.androidx.compose.koinViewModel
@@ -105,6 +107,7 @@ fun PetFactsScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.bg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             QamqorTopBar(
                 title = stringResource(R.string.facts_title),
@@ -188,7 +191,7 @@ fun PetFactsScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
                                 top = 14.dp,
-                                bottom = 28.dp,
+                                bottom = floatingBottomBarClearance() + 24.dp,
                             ),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {

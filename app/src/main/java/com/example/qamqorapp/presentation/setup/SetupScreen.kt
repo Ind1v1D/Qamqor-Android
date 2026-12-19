@@ -6,7 +6,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -118,20 +121,20 @@ fun SetupScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(
+            val logoRes = if (colors.isDark) {
+                R.drawable.qamqor_logo_dark
+            } else {
+                R.drawable.qamqor_logo_light
+            }
+            Image(
+                painter = painterResource(id = logoRes),
+                contentDescription = stringResource(R.string.app_name),
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(Dimens.SetupAvatar.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(colors.pine),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_stat_paw),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(42.dp),
-                )
-            }
+                    .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
             Text(
@@ -238,12 +241,39 @@ fun SetupScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            val registerBorderColor = if (colors.isDark) {
+                Color(0xFFED8A24)
+            } else {
+                Color(0xFFF08A24)
+            }
+            val registerTextColor = if (colors.isDark) {
+                Color(0xFFF29D38)
+            } else {
+                Color(0xFFD96F12)
+            }
+            val registerContainerColor = if (colors.isDark) {
+                Color.Transparent
+            } else {
+                Color(0xFFFFF1DF)
+            }
             OutlinedButton(
                 onClick = onRegister,
                 enabled = !uiState.isSaving,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, colors.pine),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.pine),
+                border = BorderStroke(
+                    width = 1.5.dp,
+                    color = if (!uiState.isSaving) {
+                        registerBorderColor
+                    } else {
+                        registerBorderColor.copy(alpha = 0.5f)
+                    },
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = registerContainerColor,
+                    contentColor = registerTextColor,
+                    disabledContainerColor = registerContainerColor.copy(alpha = 0.5f),
+                    disabledContentColor = registerTextColor.copy(alpha = 0.5f),
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(Dimens.SubmitButton.dp),

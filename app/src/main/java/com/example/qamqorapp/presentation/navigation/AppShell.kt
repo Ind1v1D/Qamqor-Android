@@ -3,9 +3,12 @@ package com.example.qamqorapp.presentation.navigation
 import android.content.ContextWrapper
 import android.content.res.AssetManager
 import android.content.res.Resources
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -19,11 +22,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -34,7 +42,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.qamqorapp.R
 import com.example.qamqorapp.domain.model.ThemeMode
-import com.example.qamqorapp.presentation.components.LoadingState
 import com.example.qamqorapp.presentation.create.CreateRoute
 import com.example.qamqorapp.presentation.detail.CloudDetailRoute
 import com.example.qamqorapp.presentation.detail.DetailRoute
@@ -73,20 +80,27 @@ fun AppShell() {
     CompositionLocalProvider(LocalContext provides localizedContext) {
         QamqorTheme(darkTheme = darkTheme) {
             val isLoggedIn = state.isLoggedIn
-            if (isLoggedIn == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(LocalQamqorColors.current.bg),
-                ) {
-                    LoadingState()
+            var splashFinished by rememberSaveable { mutableStateOf(false) }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(LocalQamqorColors.current.bg),
+            ) {
+                if (isLoggedIn != null) {
+                    AppNavHost(
+                        startDestination = if (isLoggedIn) Routes.FEED else Routes.SETUP,
+                        onSignOut = viewModel::signOut,
+                        onScreenChanged = viewModel::onScreenChanged,
+                    )
                 }
-            } else {
-                AppNavHost(
-                    startDestination = if (isLoggedIn) Routes.FEED else Routes.SETUP,
-                    onSignOut = viewModel::signOut,
-                    onScreenChanged = viewModel::onScreenChanged,
-                )
+
+                if (!splashFinished) {
+                    QamqorSplashOverlay(
+                        isReady = isLoggedIn != null,
+                        onFinished = { splashFinished = true },
+                    )
+                }
             }
         }
     }
@@ -124,42 +138,37 @@ private fun AppNavHost(
     val postPublishedMsg = stringResource(R.string.create_saved)
     val postUpdatedMsg = stringResource(R.string.edit_saved)
 
+    val barClearance = floatingBottomBarClearance()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = colors.bg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        bottomBar = {
-            if (bottomBarVisible) {
-                QamqorBottomBar(
-                    currentRoute = currentRoute,
-                    onNavigate = { route ->
-                        when (route) {
-                            currentRoute -> navController.popBackStack(route, inclusive = false)
-                            else -> navController.navigate(route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    },
-                )
-            }
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = if (bottomBarVisible) {
+                    Modifier.padding(bottom = barClearance + 4.dp)
+                } else {
+                    Modifier
+                },
+            )
         },
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = startDestination,
-            enterTransition = { fadeIn(animationSpec = tween(220)) },
-            exitTransition = { fadeOut(animationSpec = tween(180)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(220)) },
-            popExitTransition = { fadeOut(animationSpec = tween(180)) },
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            NavHost(
+                navController = navController,
+                startDestination = startDestination,
+                enterTransition = { fadeIn(animationSpec = tween(220)) },
+                exitTransition = { fadeOut(animationSpec = tween(180)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(220)) },
+                popExitTransition = { fadeOut(animationSpec = tween(180)) },
+                modifier = Modifier.fillMaxSize(),
+            ) {
             composable(Routes.SETUP) {
                 SetupRoute(
                     onDone = {
@@ -248,6 +257,30 @@ private fun AppNavHost(
                     onBack = { navController.popBackStack() },
                     onEditPost = { navController.navigate(Routes.edit(it)) },
                     onShowMessage = showMessage,
+                )
+            }
+            }
+
+            AnimatedVisibility(
+                visible = bottomBarVisible,
+                enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 2 },
+                exit = fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 2 },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                QamqorBottomBar(
+                    currentRoute = currentRoute,
+                    onNavigate = { route ->
+                        when (route) {
+                            currentRoute -> navController.popBackStack(route, inclusive = false)
+                            else -> navController.navigate(route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    },
                 )
             }
         }

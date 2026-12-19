@@ -1,10 +1,14 @@
 <resources>
     <string name="app_name">Qamqor</string>
+    <string name="splash_tagline">Lost, found &amp; rehoming pets</string>
 
     <!-- App-wide -->
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>
+    <string name="create_discard_title">Discard changes?</string>
+    <string name="create_discard_confirm">You have unsaved changes. Are you sure you want to leave without saving?</string>
+    <string name="create_discard_action">Discard</string>
     <string name="error_required">This field is required</string>
     <string name="error_email">Enter a valid email address</string>
     <string name="error_phone">Enter a valid phone number</string>

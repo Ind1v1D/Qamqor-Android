@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,6 +99,7 @@ import com.example.qamqorapp.presentation.components.StatusTag
 import com.example.qamqorapp.presentation.components.labelRes
 import com.example.qamqorapp.presentation.dialogs.ConfirmDialog
 import com.example.qamqorapp.presentation.dialogs.EditProfileDialog
+import com.example.qamqorapp.presentation.navigation.floatingBottomBarClearance
 import com.example.qamqorapp.presentation.theme.Dimens
 import com.example.qamqorapp.presentation.theme.LocalQamqorColors
 import com.example.qamqorapp.util.RelativeTime
@@ -317,6 +319,7 @@ fun ProfileScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.bg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             QamqorTopBar(title = stringResource(R.string.profile_title))
         },
@@ -325,7 +328,7 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(bottom = floatingBottomBarClearance() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "header") {

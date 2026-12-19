@@ -3,6 +3,7 @@ package com.example.qamqorapp.presentation.create
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,6 +72,7 @@ import com.example.qamqorapp.presentation.components.SelectableChip
 import com.example.qamqorapp.presentation.components.dashedBorder
 import com.example.qamqorapp.presentation.components.labelRes
 import com.example.qamqorapp.presentation.components.speciesLabel
+import com.example.qamqorapp.presentation.dialogs.ConfirmDialog
 import com.example.qamqorapp.presentation.theme.Dimens
 import com.example.qamqorapp.presentation.theme.LocalQamqorColors
 import kotlinx.coroutines.launch
@@ -173,6 +175,32 @@ fun CreateScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalQamqorColors.current
+    var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
+
+    val handleBack: () -> Unit = {
+        if (uiState.hasUnsavedChanges && !uiState.isSaving) {
+            showDiscardConfirm = true
+        } else {
+            onBack()
+        }
+    }
+
+    BackHandler(enabled = uiState.hasUnsavedChanges && !uiState.isSaving) {
+        showDiscardConfirm = true
+    }
+
+    if (showDiscardConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.create_discard_title),
+            body = stringResource(R.string.create_discard_confirm),
+            confirmLabel = stringResource(R.string.create_discard_action),
+            onDismiss = { showDiscardConfirm = false },
+            onConfirm = {
+                showDiscardConfirm = false
+                onBack()
+            },
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -184,7 +212,7 @@ fun CreateScreen(
                 ),
                 navigationIcon = {
                     BackButton(
-                        onClick = onBack,
+                        onClick = handleBack,
                         contentDescription = stringResource(R.string.detail_back),
                     )
                 },

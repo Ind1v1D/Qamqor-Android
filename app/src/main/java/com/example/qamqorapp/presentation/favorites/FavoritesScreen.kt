@@ -3,6 +3,7 @@ package com.example.qamqorapp.presentation.favorites
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,7 @@ import com.example.qamqorapp.presentation.components.ErrorState
 import com.example.qamqorapp.presentation.components.LoadingState
 import com.example.qamqorapp.presentation.components.PostCard
 import com.example.qamqorapp.presentation.components.QamqorTopBar
+import com.example.qamqorapp.presentation.navigation.floatingBottomBarClearance
 import com.example.qamqorapp.presentation.theme.Dimens
 import com.example.qamqorapp.presentation.theme.LocalQamqorColors
 import org.koin.androidx.compose.koinViewModel
@@ -64,6 +66,7 @@ fun FavoritesScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.bg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             QamqorTopBar(
                 title = stringResource(R.string.favorites_title),
@@ -101,7 +104,7 @@ fun FavoritesScreen(
                         start = Dimens.ContentPadding.dp,
                         end = Dimens.ContentPadding.dp,
                         top = Dimens.CardSpacing.dp,
-                        bottom = Dimens.CardSpacing.dp,
+                        bottom = floatingBottomBarClearance() + Dimens.CardSpacing.dp * 2,
                     ),
                     verticalArrangement = Arrangement.spacedBy(Dimens.CardSpacing.dp),
                 ) {

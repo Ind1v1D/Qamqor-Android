@@ -45,9 +45,36 @@ data class CreateUiState(
     val isSaving: Boolean = false,
     val published: Boolean = false,
     val publishError: CloudError? = null,
+    val hasUnsavedChanges: Boolean = false,
 ) {
     val isEditing: Boolean get() = !editingCloudId.isNullOrBlank()
 }
+
+private data class FormSnapshot(
+    val status: PostStatus,
+    val species: Species,
+    val photoUri: String,
+    val name: String,
+    val breed: String,
+    val district: District?,
+    val address: String,
+    val marks: String,
+    val phone: String,
+    val description: String,
+)
+
+private fun CreateUiState.toSnapshot() = FormSnapshot(
+    status = status,
+    species = species,
+    photoUri = photoUri,
+    name = name,
+    breed = breed,
+    district = district,
+    address = address,
+    marks = marks,
+    phone = phone,
+    description = description,
+)
 
 class CreateViewModel(
     private val localPosts: PostRepository,
@@ -66,6 +93,8 @@ class CreateViewModel(
         ),
     )
     val uiState: StateFlow<CreateUiState> = _uiState.asStateFlow()
+
+    private var initialSnapshot: FormSnapshot = _uiState.value.toSnapshot()
 
     init {
         if (editPostId != null) {
@@ -96,7 +125,10 @@ class CreateViewModel(
                             phone = post.phone,
                             description = post.description,
                             isLoadingInitial = false,
-                        )
+                            hasUnsavedChanges = false,
+                        ).also { updated ->
+                            initialSnapshot = updated.toSnapshot()
+                        }
                     }
                 } else {
                     _uiState.update { it.copy(isLoadingInitial = false) }
@@ -113,14 +145,27 @@ class CreateViewModel(
         viewModelScope.launch {
             val profile = localPosts.currentProfile() ?: return@launch
             _uiState.update { state ->
-                if (state.phone.isBlank()) state.copy(phone = profile.phone) else state
+                if (state.phone.isBlank() && !state.hasUnsavedChanges) {
+                    val updated = state.copy(phone = profile.phone)
+                    initialSnapshot = updated.toSnapshot()
+                    updated
+                } else {
+                    state
+                }
             }
         }
     }
 
-    fun selectStatus(value: PostStatus) = _uiState.update { it.copy(status = value) }
-    fun selectSpecies(value: Species) = _uiState.update { it.copy(species = value) }
-    fun removePhoto() = _uiState.update { it.copy(photoUri = "") }
+    private fun updateForm(transform: (CreateUiState) -> CreateUiState) {
+        _uiState.update { current ->
+            val updated = transform(current)
+            updated.copy(hasUnsavedChanges = updated.toSnapshot() != initialSnapshot)
+        }
+    }
+
+    fun selectStatus(value: PostStatus) = updateForm { it.copy(status = value) }
+    fun selectSpecies(value: Species) = updateForm { it.copy(species = value) }
+    fun removePhoto() = updateForm { it.copy(photoUri = "") }
 
     suspend fun newCaptureUri(context: Context): Uri = withContext(Dispatchers.IO) {
         postPhotoStore.newCaptureUri(context)
@@ -131,7 +176,7 @@ class CreateViewModel(
             if (success) {
                 val path = postPhotoStore.commitCapture()
                 if (path != null) {
-                    _uiState.update { it.copy(photoUri = path) }
+                    updateForm { it.copy(photoUri = path) }
                 }
             } else {
                 postPhotoStore.discardCapture()
@@ -148,28 +193,28 @@ class CreateViewModel(
                 }
             }.getOrNull()
             if (path != null) {
-                _uiState.update { it.copy(photoUri = path) }
+                updateForm { it.copy(photoUri = path) }
             }
         }
     }
 
-    fun selectDistrict(value: District) = _uiState.update {
+    fun selectDistrict(value: District) = updateForm {
         it.copy(district = value, districtError = false)
     }
 
-    fun onNameChange(value: String) = _uiState.update {
+    fun onNameChange(value: String) = updateForm {
         it.copy(name = value, nameError = false)
     }
 
-    fun onBreedChange(value: String) = _uiState.update { it.copy(breed = value) }
-    fun onAddressChange(value: String) = _uiState.update { it.copy(address = value) }
-    fun onMarksChange(value: String) = _uiState.update { it.copy(marks = value) }
+    fun onBreedChange(value: String) = updateForm { it.copy(breed = value) }
+    fun onAddressChange(value: String) = updateForm { it.copy(address = value) }
+    fun onMarksChange(value: String) = updateForm { it.copy(marks = value) }
 
-    fun onPhoneChange(value: String) = _uiState.update {
+    fun onPhoneChange(value: String) = updateForm {
         it.copy(phone = value, phoneError = false)
     }
 
-    fun onDescriptionChange(value: String) = _uiState.update { it.copy(description = value) }
+    fun onDescriptionChange(value: String) = updateForm { it.copy(description = value) }
 
     fun submit() {
         val state = _uiState.value

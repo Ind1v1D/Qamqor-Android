@@ -15,9 +15,9 @@ Built with **Kotlin**, **Jetpack Compose (Material 3)**, **Clean Architecture (P
 
 ## Screenshots
 
-| Sign In (Light) | Feed (Light) | Feed (Dark) |
+| Launch Logo (Light) | Feed (Light) | Feed (Dark) |
 |---|---|---|
-| ![Setup Light](screenshots/01-setup-light.png) | ![Feed Light](screenshots/02-feed-light.png) | ![Feed Dark](screenshots/03-feed-dark.png) |
+| ![Splash Light](screenshots/01-splash-light.png) | ![Feed Light](screenshots/02-feed-light.png) | ![Feed Dark](screenshots/03-feed-dark.png) |
 
 | Post Detail (Light) | Create / Edit Post (Light) | Profile & My Posts (Dark) |
 |---|---|---|
@@ -123,7 +123,7 @@ com.example.qamqorapp/
 │   │   ├── LocalPetFacts.kt
 │   │   ├── PhotoDecoder.kt
 │   │   ├── ProfilePhotoStore.kt
-│   │   ├── QamqorDatabase.kt        # Room DB v3 (posts, profile, pet_facts)
+│   │   ├── QamqorDatabase.kt        # Room DB v4 (posts, profile, pet_facts)
 │   │   ├── Seed.kt
 │   │   ├── dao/
 │   │   │   ├── PetFactDao.kt

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,7 @@ import com.example.qamqorapp.presentation.components.LoadingState
 import com.example.qamqorapp.presentation.components.PostCard
 import com.example.qamqorapp.presentation.components.QamqorField
 import com.example.qamqorapp.presentation.components.QamqorTopBar
+import com.example.qamqorapp.presentation.navigation.floatingBottomBarClearance
 import com.example.qamqorapp.presentation.theme.Dimens
 import com.example.qamqorapp.presentation.theme.LocalQamqorColors
 import org.koin.androidx.compose.koinViewModel
@@ -91,11 +93,13 @@ fun FeedScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalQamqorColors.current
+    val bottomBarClearance = floatingBottomBarClearance()
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.bg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             QamqorTopBar(
                 title = stringResource(R.string.feed_brand),
@@ -107,7 +111,9 @@ fun FeedScreen(
                 shape = CircleShape,
                 containerColor = colors.amber,
                 contentColor = Color.White,
-                modifier = Modifier.size(Dimens.FabSize.dp),
+                modifier = Modifier
+                    .padding(bottom = bottomBarClearance)
+                    .size(Dimens.FabSize.dp),
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
@@ -183,7 +189,7 @@ fun FeedScreen(
                             start = Dimens.ContentPadding.dp,
                             end = Dimens.ContentPadding.dp,
                             top = 6.dp,
-                            bottom = Dimens.FabSize.dp + Dimens.ContentPadding.dp * 2,
+                            bottom = bottomBarClearance + Dimens.FabSize.dp + Dimens.ContentPadding.dp * 2,
                         ),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {

@@ -1,12 +1,18 @@
 package com.example.qamqorapp.presentation.navigation
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,7 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -24,15 +30,21 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.qamqorapp.R
 import com.example.qamqorapp.presentation.components.StarOutlineIcon
@@ -54,6 +66,23 @@ object Routes {
     fun myPost(postId: String) = "mypost/$postId"
     fun edit(postId: String) = "edit/$postId"
 }
+
+private val FloatingBarBottomMargin = 10.dp
+private val FloatingBarHorizontalMargin = 16.dp
+
+/**
+ * Total vertical space occupied by the floating pill nav bar (excluding the system
+ * navigation bar inset, which inner Scaffolds handle or which callers can add).
+ */
+fun floatingBottomBarHeight(): Dp = Dimens.BottomBar.dp + FloatingBarBottomMargin + 12.dp
+
+/**
+ * Full bottom clearance including the system navigation bar inset.
+ */
+@Composable
+fun floatingBottomBarClearance(): Dp =
+    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+        Dimens.BottomBar.dp + FloatingBarBottomMargin
 
 private class TopLevelTab(
     val route: String,
@@ -91,60 +120,105 @@ fun QamqorBottomBar(
 ) {
     val colors = LocalQamqorColors.current
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val containerColor = colors.panel.copy(alpha = if (colors.isDark) 0.92f else 0.94f)
+    val borderColor = colors.line.copy(alpha = if (colors.isDark) 0.9f else 0.85f)
+    val shadowColor = Color.Black.copy(alpha = if (colors.isDark) 0.45f else 0.16f)
 
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.panel)
-            .drawBehind {
-                drawLine(
-                    color = colors.line,
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, 0f),
-                    strokeWidth = 1.dp.toPx(),
-                )
-            }
-            .padding(bottom = bottomInset)
-            .height(Dimens.BottomBar.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(
+                start = FloatingBarHorizontalMargin,
+                end = FloatingBarHorizontalMargin,
+                bottom = bottomInset + FloatingBarBottomMargin,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        tabs.forEach { tab ->
-            val selected = currentRoute == tab.route
-            val tint = if (selected) colors.pine else colors.inkSoft
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(Dimens.BottomBar.dp)
+                .shadow(
+                    elevation = if (colors.isDark) 14.dp else 10.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = shadowColor,
+                    spotColor = shadowColor,
+                )
+                .clip(CircleShape)
+                .background(containerColor)
+                .border(1.dp, borderColor, CircleShape)
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            tabs.forEach { tab ->
+                val selected = currentRoute == tab.route
+                val tint by animateColorAsState(
+                    targetValue = if (selected) colors.pine else colors.inkSoft,
+                    animationSpec = tween(durationMillis = 180),
+                    label = "tabTint",
+                )
+                val pillColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        colors.pine.copy(alpha = if (colors.isDark) 0.22f else 0.13f)
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = tween(durationMillis = 200),
+                    label = "tabPill",
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.06f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                    label = "tabIconScale",
+                )
+                val interactionSource = remember { MutableInteractionSource() }
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable { onNavigate(tab.route) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                if (selected) {
-                    Icon(
-                        imageVector = tab.selectedIcon,
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    tab.unselectedIcon(tint, Modifier.size(20.dp))
-                }
-                Text(
-                    text = stringResource(tab.labelRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = tint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-                Spacer(modifier = Modifier.height(5.dp))
-                Box(
+                Column(
                     modifier = Modifier
-                        .width(16.dp)
-                        .height(2.dp)
-                        .background(if (selected) colors.pine else Color.Transparent),
-                )
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(pillColor)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = ripple(
+                                bounded = true,
+                                color = colors.pine.copy(alpha = 0.24f),
+                            ),
+                            onClick = { onNavigate(tab.route) },
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    val iconModifier = Modifier
+                        .size(21.dp)
+                        .scale(iconScale)
+                    if (selected) {
+                        Icon(
+                            imageVector = tab.selectedIcon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = iconModifier,
+                        )
+                    } else {
+                        tab.unselectedIcon(tint, iconModifier)
+                    }
+                    Text(
+                        text = stringResource(tab.labelRes),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        ),
+                        color = tint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
         }
     }

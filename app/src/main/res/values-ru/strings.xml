@@ -1,10 +1,14 @@
 <resources>
     <string name="app_name">Qamqor</string>
+    <string name="splash_tagline">Поиск и пристройство питомцев</string>
 
     <!-- App-wide -->
     <string name="cancel">Отмена</string>
     <string name="save">Сохранить</string>
     <string name="delete">Удалить</string>
+    <string name="create_discard_title">Отменить изменения?</string>
+    <string name="create_discard_confirm">У вас есть несохранённые изменения. Вы уверены, что хотите выйти без сохранения?</string>
+    <string name="create_discard_action">Выйти</string>
     <string name="error_required">Заполните поле</string>
     <string name="error_email">Введите корректный email</string>
     <string name="error_phone">Введите корректный номер телефона</string>
